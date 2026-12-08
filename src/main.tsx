@@ -2,6 +2,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import LockGate from './components/LockGate'
 import './styles.css'
 import { requestPersistentStorage } from './db/db'
 import { applyTheme, getTheme } from './lib/theme'
@@ -14,6 +15,9 @@ requestPersistentStorage()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {/* se il blocco Face ID è attivo, LockGate mostra l'app solo dopo lo sblocco */}
+    <LockGate>
+      <App />
+    </LockGate>
   </StrictMode>,
 )

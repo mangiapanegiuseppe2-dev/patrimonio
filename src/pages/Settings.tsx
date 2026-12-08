@@ -7,6 +7,7 @@ import { isDemoMode, saveSettings, setDemoMode } from '../db/db'
 import type { Settings as SettingsType } from '../db/types'
 import { useHoldings, useSettings, useWatches } from '../hooks/useData'
 import { parseNumber, toInputString } from '../lib/format'
+import { disableLock, enableLock, isLockEnabled, isLockSupported } from '../lib/lock'
 import { getTheme, setTheme, type ThemeChoice } from '../lib/theme'
 
 const THEME_OPTIONS: { value: ThemeChoice; label: string }[] = [
@@ -49,6 +50,7 @@ export default function Settings() {
         }
       />
 
+      <LockSection />
       <BackupSection settings={settings} />
       <ThemeSection />
       <DemoSection />
@@ -75,6 +77,61 @@ function InitialInvested({ settings }: { settings: SettingsType }) {
       <h2>Versato iniziale</h2>
       <MoneyInput label="Capitale investito in ETF prima di usare l'app" value={text} onChange={change}
         hint="Serve a calcolare correttamente il guadagno ETF. Si salva da solo." />
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+/** Attiva/disattiva il blocco con Face ID. */
+function LockSection() {
+  const [supported, setSupported] = useState<boolean | null>(null)
+  const [enabled, setEnabled] = useState(isLockEnabled)
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
+
+  useEffect(() => {
+    isLockSupported().then(setSupported)
+  }, [])
+
+  async function toggle() {
+    setMessage(null)
+    try {
+      if (enabled) {
+        if (await disableLock()) {
+          setEnabled(false)
+          setMessage({ text: 'Blocco disattivato.' })
+        }
+      } else {
+        await enableLock()
+        setEnabled(true)
+        setMessage({ text: 'Blocco attivo: Face ID verrà chiesto a ogni apertura.' })
+      }
+    } catch {
+      setMessage({ text: 'Operazione annullata.', error: true })
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>Blocco con Face ID</h2>
+      {supported === false ? (
+        <p className="muted small" style={{ marginBottom: 0 }}>
+          Non disponibile su questo dispositivo o browser. Su iPhone funziona con l\'app
+          aperta dalla Home.
+        </p>
+      ) : (
+        <>
+          <p className="muted small">
+            {enabled
+              ? 'Attivo: all\'apertura (e dopo 1 minuto fuori dall\'app) serve Face ID o il codice del telefono.'
+              : 'Chiede Face ID ogni volta che apri l\'app. iOS salverà una passkey "Patrimonio" nel Portachiavi.'}
+          </p>
+          <button className={enabled ? '' : 'primary'} onClick={toggle} disabled={supported === null}>
+            {enabled ? 'Disattiva blocco' : 'Attiva blocco con Face ID'}
+          </button>
+          {message && <p className={'small ' + (message.error ? 'negative' : 'positive')}>{message.text}</p>}
+        </>
+      )}
     </section>
   )
 }

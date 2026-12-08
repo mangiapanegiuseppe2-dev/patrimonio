@@ -1,0 +1,205 @@
+// Impostazioni: versato iniziale, titoli, orologi, backup, tema, dati di esempio.
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import ItemManager from '../components/ItemManager'
+import MoneyInput from '../components/MoneyInput'
+import { exportBackup, parseBackup, restoreBackup } from '../db/backup'
+import { isDemoMode, saveSettings, setDemoMode } from '../db/db'
+import type { Settings as SettingsType } from '../db/types'
+import { useHoldings, useSettings, useWatches } from '../hooks/useData'
+import { parseNumber, toInputString } from '../lib/format'
+import { getTheme, setTheme, type ThemeChoice } from '../lib/theme'
+
+const THEME_OPTIONS: { value: ThemeChoice; label: string }[] = [
+  { value: 'auto', label: 'Automatico' },
+  { value: 'light', label: 'Chiaro' },
+  { value: 'dark', label: 'Scuro' },
+]
+
+export default function Settings() {
+  const settings = useSettings()
+  const holdings = useHoldings()
+  const watches = useWatches()
+  if (!settings || !holdings || !watches) return <main className="page" /> // caricamento
+
+  return (
+    <main className="page">
+      <h1>Impostazioni</h1>
+
+      <InitialInvested settings={settings} />
+
+      <ItemManager
+        table="holdings"
+        items={holdings}
+        title="Titoli ed ETF"
+        placeholder="es. VWCE"
+        help={
+          'Se aggiungi dei titoli, nel form del mese inserirai il valore di ognuno. ' +
+          'Se non ne aggiungi nessuno, c\'è un unico campo "Valore totale".'
+        }
+      />
+
+      <ItemManager
+        table="watches"
+        items={watches}
+        title="Orologi"
+        placeholder="es. Omega Seamaster"
+        help={
+          "Se non aggiungi orologi, c'è un unico \"Valore totale\". In ogni caso il valore si riporta " +
+          "uguale ogni mese: nel form lo cambi solo se serve, con \"Modifica\". Se vendi un orologio, archivialo."
+        }
+      />
+
+      <BackupSection settings={settings} />
+      <ThemeSection />
+      <DemoSection />
+      <StorageInfo />
+    </main>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+/** Capitale già investito prima di usare l'app (si somma al "totale versato" ETF). */
+function InitialInvested({ settings }: { settings: SettingsType }) {
+  // testo del campo: parte dal valore salvato, poi segue quello che scrivi
+  const [text, setText] = useState(toInputString(settings.initialInvested, true))
+
+  function change(value: string) {
+    setText(value)
+    const n = parseNumber(value)
+    if (value.trim() === '' || n !== null) saveSettings({ initialInvested: n ?? 0 }) // salva subito se valido
+  }
+
+  return (
+    <section className="card">
+      <h2>Versato iniziale</h2>
+      <MoneyInput label="Capitale investito in ETF prima di usare l'app" value={text} onChange={change}
+        hint="Serve a calcolare correttamente il guadagno ETF. Si salva da solo." />
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function BackupSection({ settings }: { settings: SettingsType }) {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
+
+  const last = settings.lastBackupAt
+  const daysAgo = last ? Math.floor((Date.now() - last) / 86_400_000) : null
+
+  async function doExport() {
+    try {
+      await exportBackup()
+      setMessage({ text: 'Backup esportato.' })
+    } catch (err) {
+      setMessage({ text: 'Export non riuscito: ' + (err as Error).message, error: true })
+    }
+  }
+
+  async function doImport(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // così puoi riselezionare lo stesso file
+    if (!file) return
+    try {
+      const backup = parseBackup(await file.text())
+      const n = backup.snapshots.length
+      const months = n === 1 ? '1 mese' : `${n} mesi`
+      const when = backup.exportedAt ? new Date(backup.exportedAt).toLocaleDateString('it-IT') : '?'
+      const ok = window.confirm(
+        `Il backup del ${when} contiene ${months}.\n\n` +
+        'TUTTI i dati attuali verranno sostituiti. Continuare?',
+      )
+      if (!ok) return
+      await restoreBackup(backup)
+      setMessage({ text: `Backup importato: ${months}.` })
+    } catch (err) {
+      setMessage({ text: (err as Error).message, error: true })
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>Backup</h2>
+      <p className="muted small">
+        I dati sono salvati solo su questo dispositivo. Esporta un backup ogni tanto
+        (es. una volta al mese) e salvalo in File, iCloud o Google Drive.
+      </p>
+      <p className={'small ' + (daysAgo === null || daysAgo > 45 ? 'warning-text' : '')}>
+        Ultimo backup:{' '}
+        {last ? `${new Date(last).toLocaleDateString('it-IT')} (${daysAgo === 0 ? 'oggi' : `${daysAgo} giorni fa`})` : 'mai'}
+      </p>
+      <div className="button-row">
+        <button className="primary" onClick={doExport}>Esporta backup</button>
+        <button onClick={() => fileInput.current?.click()}>Importa backup</button>
+      </div>
+      {/* selettore di file nascosto, aperto dal bottone "Importa" */}
+      <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={doImport} />
+      {message && <p className={'small ' + (message.error ? 'negative' : 'positive')}>{message.text}</p>}
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function ThemeSection() {
+  const [theme, setThemeState] = useState<ThemeChoice>(getTheme())
+
+  function chooseTheme(choice: ThemeChoice) {
+    setTheme(choice) // salva e applica
+    setThemeState(choice) // aggiorna il bottone selezionato
+  }
+
+  return (
+    <section className="card">
+      <h2>Tema</h2>
+      <div className="segmented">
+        {THEME_OPTIONS.map((opt) => (
+          <button key={opt.value} className={theme === opt.value ? 'selected' : ''}
+            onClick={() => chooseTheme(opt.value)}>
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small" style={{ marginBottom: 0 }}>
+        "Automatico" segue la modalità chiara/scura del telefono.
+      </p>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function DemoSection() {
+  const demo = isDemoMode()
+  return (
+    <section className="card">
+      <h2>Dati di esempio</h2>
+      <p className="muted small">
+        {demo
+          ? 'Stai guardando dati inventati. Disattivando torni ai tuoi dati veri (che non sono stati toccati).'
+          : 'Mostra 24 mesi di dati inventati per vedere subito i grafici. ' +
+            'I tuoi dati veri restano al sicuro, in un archivio separato.'}
+      </p>
+      <button className={demo ? '' : 'primary'} onClick={() => setDemoMode(!demo)}>
+        {demo ? 'Disattiva dati di esempio' : 'Attiva dati di esempio'}
+      </button>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+/** Mostra se il browser ha concesso l'archiviazione persistente. */
+function StorageInfo() {
+  const [persisted, setPersisted] = useState<boolean | null>(null)
+  useEffect(() => {
+    navigator.storage?.persisted?.().then(setPersisted)
+  }, [])
+  if (persisted === null) return null
+  return (
+    <p className="muted small center">
+      Archiviazione persistente: {persisted ? 'attiva ✓' : 'non concessa (installa l\'app sulla Home)'}
+    </p>
+  )
+}

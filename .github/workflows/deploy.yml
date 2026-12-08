@@ -1,0 +1,46 @@
+# Pubblica l'app su GitHub Pages a ogni "push" sul ramo main.
+# Passi: scarica il codice → installa le dipendenze → esegue i test → crea la build → pubblica.
+# Se un test fallisce, la versione online NON viene aggiornata.
+name: Pubblica su GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # permette anche di avviarla a mano dalla scheda "Actions"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# una pubblicazione alla volta
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

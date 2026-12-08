@@ -1,0 +1,52 @@
+// Configurazione di Vite (il "motore" che avvia l'app in sviluppo e crea la versione finale)
+// e del plugin PWA (che la rende installabile e utilizzabile offline).
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  // './' = indirizzi relativi: l'app funziona in qualsiasi sottocartella,
+  // ad esempio https://<utente>.github.io/patrimonio/
+  base: './',
+
+  // Recharts rende il file principale ~800 KB (250 KB compresso): per un'app che
+  // resta salvata sul telefono va benissimo, quindi alziamo la soglia dell'avviso
+  build: { chunkSizeWarningLimit: 1000 },
+
+  plugins: [
+    react(),
+    VitePWA({
+      // quando pubblichi una nuova versione, l'app si aggiorna da sola alla riapertura
+      registerType: 'autoUpdate',
+
+      // file statici da includere oltre a quelli generati dalla build
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+
+      // "Manifest": descrive l'app al telefono (nome, icona, colori, schermo intero)
+      manifest: {
+        name: 'Patrimonio',
+        short_name: 'Patrimonio',
+        description: 'Il mio patrimonio netto, mese per mese',
+        lang: 'it',
+        start_url: './',
+        scope: './',
+        display: 'standalone', // si apre a schermo intero, senza la barra del browser
+        orientation: 'portrait',
+        theme_color: '#0f7b6c',
+        background_color: '#f4f5f7',
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          // "maskable": Android può ritagliarla a cerchio/goccia (il disegno sta nella zona sicura)
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+
+      // Service worker: salva una copia di tutti i file dell'app,
+      // così si apre anche senza connessione
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+      },
+    }),
+  ],
+})

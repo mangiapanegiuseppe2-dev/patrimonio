@@ -1,0 +1,121 @@
+// Test dei calcoli e della formattazione. Si eseguono con:  npm test
+// Ogni "it(...)" è un controllo: se un numero non torna, il test lo segnala.
+import { describe, expect, it } from 'vitest'
+import type { Snapshot } from '../db/types'
+import {
+  allocation, buildSeries, changeFromPrevious, changeYearToDate,
+  cumulativeInvested, etfPerformance, goldValue, missingMonths, netWorth, savingsRate,
+} from './calc'
+import { formatEuro, formatEuroSigned, formatPercent, parseNumber } from './format'
+import { addMonths, monthLabel, monthToFill } from './months'
+
+/** Crea uno snapshot di prova: parte da valori base e sovrascrive quelli indicati. */
+function snap(month: string, over: Partial<Snapshot> = {}): Snapshot {
+  return {
+    month,
+    bank: 10000,
+    securities: [{ id: 'totale', name: 'Totale', value: 20000 }],
+    watches: [{ id: 'w1', name: 'Orologio', value: 5000 }],
+    goldGrams: 10,
+    goldPricePerGram: 100,
+    amex: 1000,
+    salary: 2500,
+    invested: 500,
+    updatedAt: 0,
+    ...over,
+  }
+}
+
+describe('formattazione italiana', () => {
+  it('formatta gli euro con punto delle migliaia e virgola decimale', () => {
+    expect(formatEuro(1234.56)).toBe('€ 1.234,56')
+    expect(formatEuro(1234567.8)).toBe('€ 1.234.567,80')
+    expect(formatEuro(0)).toBe('€ 0,00')
+    expect(formatEuro(-50)).toBe('-€ 50,00')
+    expect(formatEuroSigned(1200)).toBe('+€ 1.200,00')
+    expect(formatPercent(0.1234)).toBe('12,3%')
+  })
+
+  it('legge gli importi scritti in vari modi', () => {
+    expect(parseNumber('1.234,56')).toBe(1234.56)
+    expect(parseNumber('1234,56')).toBe(1234.56)
+    expect(parseNumber('1234.56')).toBe(1234.56)
+    expect(parseNumber('1.234')).toBe(1234)
+    expect(parseNumber('78.4')).toBe(78.4)
+    expect(parseNumber('€ 2.500')).toBe(2500)
+    expect(parseNumber('')).toBeNull()
+    expect(parseNumber('abc')).toBeNull()
+  })
+})
+
+describe('mesi', () => {
+  it('il 1° dicembre si compila novembre', () => {
+    expect(monthToFill(new Date(2026, 11, 1))).toBe('2026-11')
+    expect(monthToFill(new Date(2027, 0, 1))).toBe('2026-12')
+  })
+  it('somma e sottrae mesi a cavallo dell\'anno', () => {
+    expect(addMonths('2026-01', -1)).toBe('2025-12')
+    expect(addMonths('2026-12', 1)).toBe('2027-01')
+    expect(monthLabel('2026-11')).toBe('Novembre 2026')
+  })
+})
+
+describe('calcoli su uno snapshot', () => {
+  it('patrimonio netto = attivi − debiti', () => {
+    // 10.000 conto + 20.000 titoli + 5.000 orologi + 1.000 oro − 1.000 Amex
+    expect(goldValue(snap('2026-01'))).toBe(1000)
+    expect(netWorth(snap('2026-01'))).toBe(35000)
+  })
+  it('tasso di risparmio = investito / stipendio', () => {
+    expect(savingsRate(snap('2026-01'))).toBe(0.2)
+    expect(savingsRate(snap('2026-01', { salary: 0 }))).toBeNull()
+  })
+  it('allocazione: le quote sommano a 1', () => {
+    const total = allocation(snap('2026-01')).reduce((t, s) => t + s.share, 0)
+    expect(total).toBeCloseTo(1)
+  })
+})
+
+describe('calcoli sullo storico', () => {
+  const history = [
+    snap('2025-12', { bank: 9000 }), // netto 34.000
+    snap('2026-01', { bank: 10000 }), // netto 35.000
+    snap('2026-03', { bank: 12000 }), // netto 37.000 (febbraio manca)
+  ]
+
+  it('variazione dal mese precedente (anche se un mese manca)', () => {
+    const c = changeFromPrevious(history, '2026-03')!
+    expect(c.amount).toBe(2000)
+    expect(c.fromMonth).toBe('2026-01')
+    expect(changeFromPrevious(history, '2025-12')).toBeNull()
+  })
+
+  it('variazione da inizio anno parte da dicembre dell\'anno prima', () => {
+    const c = changeYearToDate(history, '2026-03')!
+    expect(c.amount).toBe(3000)
+    expect(c.fromMonth).toBe('2025-12')
+  })
+
+  it('senza dicembre precedente usa il primo mese dell\'anno', () => {
+    const c = changeYearToDate(history.slice(1), '2026-03')!
+    expect(c.fromMonth).toBe('2026-01')
+  })
+
+  it('versato ETF = capitale iniziale + investimenti mensili', () => {
+    expect(cumulativeInvested(history, '2026-01', 15000)).toBe(16000)
+    const perf = etfPerformance(history, '2026-03', 15000)!
+    expect(perf.invested).toBe(16500)
+    expect(perf.gain).toBe(3500) // 20.000 di valore − 16.500 versati
+    expect(perf.gainPct).toBeCloseTo(3500 / 16500)
+  })
+
+  it('trova i mesi mancanti', () => {
+    expect(missingMonths(history, '2026-04')).toEqual(['2026-02', '2026-04'])
+  })
+
+  it('la serie per i grafici è ordinata e cumula il versato', () => {
+    const rows = buildSeries([...history].reverse(), 15000)
+    expect(rows.map((r) => r.month)).toEqual(['2025-12', '2026-01', '2026-03'])
+    expect(rows.map((r) => r.cumulativeInvested)).toEqual([15500, 16000, 16500])
+  })
+})

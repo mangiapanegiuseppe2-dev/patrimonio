@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+
+# backup con dati personali: non devono MAI finire su GitHub
+*backup*.json
+patrimonio-import*.json
+*.tsbuildinfo

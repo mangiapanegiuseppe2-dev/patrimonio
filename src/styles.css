@@ -1,0 +1,653 @@
+/* =========================================================================
+   Stile dell'app. Un solo file, pensato prima di tutto per il telefono.
+   I colori sono "variabili" (--nome): cambiandole qui cambia tutta l'app.
+   ========================================================================= */
+
+/* --- Colori del tema CHIARO (predefinito) --- */
+:root {
+  --bg: #f4f5f7; /* sfondo della pagina */
+  --surface: #ffffff; /* sfondo delle card */
+  --surface-2: #eceef2; /* campi, righe alternate */
+  --text: #16181d;
+  --text-muted: #646a76;
+  --border: #dde0e6;
+  --accent: #0f7b6c; /* colore principale (verde petrolio) */
+  --accent-text: #ffffff; /* testo sopra il colore principale */
+  --positive: #1a7f37;
+  --negative: #c62828;
+  --warning-bg: #fff4d6;
+  --warning-text: #6b4e00;
+
+  /* colori dei grafici (palette verificata anche per daltonici) */
+  --series-1: #2a78d6; /* blu */
+  --series-2: #eb6834; /* arancio */
+  --series-3: #1baf7a; /* verde acqua */
+  --series-4: #eda100; /* giallo */
+  --grid: #e8e9ec; /* linee della griglia */
+
+  --radius: 14px;
+  --nav-height: 64px;
+  color-scheme: light;
+}
+
+/* --- Colori del tema SCURO --- */
+/* 1) automatico, se il telefono è in modalità scura e non è stato forzato il chiaro */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0f1115;
+    --surface: #1a1d23;
+    --surface-2: #252932;
+    --text: #eceef2;
+    --text-muted: #9aa1ad;
+    --border: #2e333d;
+    --accent: #3fbfa8;
+    --accent-text: #0b1a17;
+    --positive: #4cc46a;
+    --negative: #ff6b6b;
+    --warning-bg: #3a2f10;
+    --warning-text: #ffd97a;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --grid: #2c3039;
+    color-scheme: dark;
+  }
+}
+/* 2) forzato dalle Impostazioni (stessi valori di sopra) */
+:root[data-theme='dark'] {
+  --bg: #0f1115;
+  --surface: #1a1d23;
+  --surface-2: #252932;
+  --text: #eceef2;
+  --text-muted: #9aa1ad;
+  --border: #2e333d;
+  --accent: #3fbfa8;
+  --accent-text: #0b1a17;
+  --positive: #4cc46a;
+  --negative: #ff6b6b;
+  --warning-bg: #3a2f10;
+  --warning-text: #ffd97a;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --grid: #2c3039;
+  color-scheme: dark;
+}
+
+/* --- Base --- */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* I numeri hanno tutti la stessa larghezza: le colonne restano allineate */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 16px;
+}
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 12px;
+}
+
+/* --- Struttura della pagina --- */
+.page {
+  max-width: 640px; /* su tablet/computer non si allarga troppo */
+  margin: 0 auto;
+  /* spazio in alto per la "tacca" dell'iPhone e in basso per la barra di navigazione */
+  padding: calc(16px + env(safe-area-inset-top)) 16px
+    calc(var(--nav-height) + 24px + env(safe-area-inset-bottom));
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.empty {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 32px 16px;
+}
+
+/* --- Barra di navigazione in basso --- */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom); /* spazio per la barra di sistema dell'iPhone */
+  z-index: 10;
+}
+
+.bottom-nav a {
+  flex: 1;
+  height: var(--nav-height);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.72rem;
+}
+
+.bottom-nav a.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.bottom-nav svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* --- Bottoni --- */
+button,
+.button {
+  font: inherit;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 16px;
+  min-height: 44px; /* dimensione minima comoda per il dito */
+  cursor: pointer;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* --- Selettore a "segmenti" (es. Auto / Chiaro / Scuro) --- */
+.segmented {
+  display: flex;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.segmented button {
+  flex: 1;
+  min-height: 38px;
+  padding: 8px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.segmented button.selected {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+
+/* --- Testi di supporto --- */
+.small {
+  font-size: 0.85rem;
+}
+.positive {
+  color: var(--positive);
+}
+.negative {
+  color: var(--negative);
+}
+
+/* --- Campi del form --- */
+.field {
+  margin-bottom: 12px;
+  flex: 1; /* nelle righe affiancate (.row) i campi si dividono lo spazio */
+  min-width: 0;
+}
+
+.field label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+/* contenitore input + suffisso (€, g) */
+.input-wrap {
+  display: flex;
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.input-wrap:focus-within {
+  border-color: var(--accent);
+}
+.input-wrap.invalid {
+  border-color: var(--negative);
+}
+
+input,
+textarea {
+  font: inherit;
+  /* 16px minimo: sotto questa misura l'iPhone fa lo zoom quando tocchi il campo */
+  font-size: 16px;
+  color: var(--text);
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 12px;
+}
+
+.input-wrap input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* input "da soli" (mese, nota) hanno il loro sfondo */
+.field > input,
+.field > textarea {
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.field > input:focus,
+.field > textarea:focus {
+  border-color: var(--accent);
+}
+textarea {
+  resize: vertical;
+}
+
+.suffix {
+  padding-right: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.field-error {
+  color: var(--negative);
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+.field-hint {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+/* due campi affiancati */
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+/* riga "Totale € ..." sotto un gruppo di campi */
+.line-total {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* --- Barra Salva: resta attaccata in basso, sopra la navigazione --- */
+.save-bar {
+  position: sticky;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.save-summary {
+  flex: 1;
+  min-width: 0;
+}
+.save-bar button {
+  flex-shrink: 0;
+}
+
+/* --- Banner "È ora di aggiornare" --- */
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  text-decoration: none;
+}
+
+/* --- Link con aspetto da bottone --- */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+a.button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+button.danger {
+  background: transparent;
+  color: var(--negative);
+  border: 1px solid var(--negative);
+}
+
+/* --- Storico --- */
+/* card che contiene un elenco: le righe arrivano fino ai bordi */
+.card.list {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* una riga: 3 colonne (mese | netto | variazione) */
+.history-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 16px;
+  background: transparent;
+  border-radius: 0;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+.history-row > span:nth-child(2),
+.history-row > span:nth-child(3) {
+  text-align: right;
+}
+.history-row.header {
+  border-top: none;
+  color: var(--text-muted);
+  padding-top: 12px;
+  padding-bottom: 8px;
+}
+.history-row.missing {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.history-row.missing span:last-child {
+  color: var(--accent);
+  font-style: normal;
+}
+.history-item.open {
+  background: var(--surface-2);
+}
+
+/* dettaglio aperto */
+.details {
+  padding: 0 16px 16px;
+}
+.details dl {
+  margin: 0;
+}
+.details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 0.9rem;
+}
+.details dt {
+  color: var(--text-muted);
+}
+.details dd {
+  margin: 0;
+}
+.details-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.details-actions > * {
+  flex: 1;
+}
+.details-actions .button {
+  background: var(--surface);
+}
+
+/* --- Dashboard: numero principale --- */
+.hero-value {
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 4px 0 12px;
+}
+.deltas {
+  display: flex;
+  gap: 16px;
+}
+.delta {
+  flex: 1;
+}
+.hero-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* --- Dashboard: due riquadri affiancati --- */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tile {
+  margin-bottom: 12px;
+}
+.tile-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.tile-foot {
+  margin-top: 8px;
+}
+
+/* --- Grafici --- */
+.chart-card h2 {
+  margin-bottom: 2px;
+}
+.chart-subtitle {
+  margin-bottom: 8px;
+}
+.chart-subheading {
+  font-size: 0.9rem;
+  margin: 16px 0 4px;
+}
+.chart-card .recharts-wrapper {
+  margin-left: -8px; /* recupera lo spazio a sinistra dell'asse */
+}
+/* togliamo il riquadro di focus che Recharts mostra quando tocchi il grafico */
+.chart-card .recharts-wrapper *:focus {
+  outline: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i,
+.chart-tooltip i,
+.alloc-row i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.chart-tooltip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+  font-size: 0.8rem;
+  min-width: 150px;
+}
+.chart-tooltip-label {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-tooltip-row span {
+  flex: 1;
+  color: var(--text-muted);
+}
+
+/* --- Allocazione --- */
+.alloc-bar {
+  display: flex;
+  gap: 2px; /* sottile spazio tra i segmenti */
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  margin: 8px 0 12px;
+}
+.alloc-row {
+  display: grid;
+  grid-template-columns: 10px 1fr auto 52px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 0.9rem;
+}
+.alloc-row span:nth-child(4) {
+  text-align: right;
+}
+
+/* --- Impostazioni --- */
+.item-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.item-row input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.item-row input:focus {
+  border-color: var(--accent);
+}
+.item-row span {
+  flex: 1;
+}
+.item-row button {
+  flex-shrink: 0;
+}
+.archived summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.button-row {
+  display: flex;
+  gap: 8px;
+}
+.button-row > * {
+  flex: 1;
+}
+.warning-text {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.center {
+  text-align: center;
+}
+
+/* --- Striscia "Dati di esempio" --- */
+.demo-stripe {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: calc(6px + env(safe-area-inset-top)) 16px 6px;
+}
+.demo-stripe button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+}
+/* con la striscia, la pagina sotto non deve rilasciare lo spazio per la "tacca" */
+.demo-stripe + .page {
+  padding-top: 16px;
+}
+
+/* sezione "chiusa" del form (es. orologi): valore + bottone Modifica */
+.collapsed-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}

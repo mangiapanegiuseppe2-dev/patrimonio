@@ -23,6 +23,11 @@
   --series-2: #eb6834; /* arancio */
   --series-3: #1baf7a; /* verde acqua */
   --series-4: #eda100; /* giallo */
+  --series-5: #e87ba4; /* rosa */
+  --series-6: #008300; /* verde */
+  --series-7: #4a3aa7; /* viola */
+  --series-8: #e34948; /* rosso */
+  --series-other: #8a919e; /* grigio: asset class oltre l'ottava */
   --series-neg: #e34948; /* rosso: valori negativi (es. mese in calo) */
   --grid: #e8e9ec; /* linee della griglia */
 
@@ -51,6 +56,16 @@
     --series-2: #d95926;
     --series-3: #199e70;
     --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+  --series-other: #7d8594;
+    --series-5: #d55181;
+    --series-6: #008300;
+    --series-7: #9085e9;
+    --series-8: #e66767;
+    --series-other: #7d8594;
     --series-neg: #e66767;
     --grid: #2c3039;
     color-scheme: dark;
@@ -737,4 +752,61 @@ input[type='month']::-webkit-date-and-time-value {
   inset: 0;
   background: var(--bg);
   z-index: 100;
+}
+
+/* --- Impostazioni: asset class --- */
+.class-item {
+  border-top: 1px solid var(--border);
+}
+.class-item summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
+  position: relative;
+  padding-right: 24px;
+}
+.class-item summary::-webkit-details-marker {
+  display: none;
+}
+.class-item summary::after {
+  content: '›';
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.3rem;
+  color: var(--text-muted);
+}
+.class-item[open] summary::after {
+  transform: translateY(-50%) rotate(90deg);
+}
+.class-name {
+  font-weight: 600;
+}
+.class-options {
+  padding-bottom: 12px;
+}
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+.class-add {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.class-add .segmented {
+  margin-bottom: 8px;
 }

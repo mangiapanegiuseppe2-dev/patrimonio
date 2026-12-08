@@ -1,7 +1,7 @@
 // Dati di esempio: 24 mesi inventati ma realistici, per vedere subito i grafici.
 // Vengono scritti SOLO nel database demo ("patrimonio-demo"), mai in quello vero.
 // I numeri "casuali" sono sempre gli stessi (generatore con seme fisso).
-import type { Holding, Settings, Snapshot, Watch } from './types'
+import type { AssetClass, Settings, Snapshot } from './types'
 import { round2 } from '../lib/format'
 import { addMonths, monthToFill, parseMonthKey } from '../lib/months'
 
@@ -15,8 +15,7 @@ function seededRandom(seed: number) {
 
 export interface DemoData {
   snapshots: Snapshot[]
-  holdings: Holding[]
-  watches: Watch[]
+  classes: AssetClass[]
   settings: Settings
 }
 
@@ -24,14 +23,18 @@ export function generateDemoData(months = 24): DemoData {
   const rand = seededRandom(42)
   const between = (min: number, max: number) => min + rand() * (max - min)
 
-  const holdings: Holding[] = [
-    { id: 'demo-world', name: 'ETF Azionario Mondo', archived: false },
-    { id: 'demo-em', name: 'ETF Mercati Emergenti', archived: false },
-    { id: 'demo-bond', name: 'ETF Obbligazionario', archived: false },
+  const etf = (id: string, name: string, order: number): AssetClass => ({
+    id, name, kind: 'value', investment: true, stable: false, archived: false, order,
+  })
+  const holdings = [
+    etf('demo-world', 'ETF Azionario Mondo', 0),
+    etf('demo-em', 'ETF Mercati Emergenti', 1),
+    etf('demo-bond', 'ETF Obbligazionario', 2),
   ]
-  const watches: Watch[] = [
-    { id: 'demo-w1', name: 'Orologio subacqueo', archived: false },
-    { id: 'demo-w2', name: 'Cronografo', archived: false },
+  const classes: AssetClass[] = [
+    ...holdings,
+    { id: 'watches', name: 'Orologi', kind: 'value', investment: false, stable: true, archived: false, order: 3 },
+    { id: 'gold', name: 'Oro', kind: 'quantity', unit: 'g', investment: false, stable: false, archived: false, order: 4 },
   ]
   // quota dell'investimento mensile che va su ogni ETF
   const split = { 'demo-world': 0.7, 'demo-em': 0.15, 'demo-bond': 0.15 }
@@ -67,16 +70,19 @@ export function generateDemoData(months = 24): DemoData {
     if (i === 10) watch2 = 1800 // a un certo punto compri un secondo orologio
     else if (watch2) watch2 *= 1 + between(-0.01, 0.005)
 
+    const grams = i < 12 ? 40 : 50 // dopo un anno compri altri 10 g
     snapshots.push({
       month,
       bank: round2(bank),
-      securities: holdings.map((h) => ({ id: h.id, name: h.name, value: round2(values[h.id]) })),
-      watches: [
-        { id: 'demo-w1', name: watches[0].name, value: Math.round(watch1 / 10) * 10 },
-        ...(watch2 ? [{ id: 'demo-w2', name: watches[1].name, value: Math.round(watch2 / 10) * 10 }] : []),
+      assets: [
+        ...holdings.map((h) => ({ classId: h.id, name: h.name, value: round2(values[h.id]) })),
+        {
+          classId: 'watches',
+          name: 'Orologi',
+          value: Math.round(watch1 / 10) * 10 + Math.round(watch2 / 10) * 10,
+        },
+        { classId: 'gold', name: 'Oro', quantity: grams, price: round2(goldPrice), value: round2(grams * round2(goldPrice)) },
       ],
-      goldGrams: i < 12 ? 40 : 50, // dopo un anno compri altri 10 g
-      goldPricePerGram: round2(goldPrice),
       amex: Math.round(between(350, 1500)),
       salary,
       invested,
@@ -87,5 +93,5 @@ export function generateDemoData(months = 24): DemoData {
   // nota su un mese, per vedere come appare
   snapshots[snapshots.length - 2].note = 'Esempio di nota: spesa straordinaria per la macchina.'
 
-  return { snapshots, holdings, watches, settings: { id: 'main', initialInvested: 16000 } }
+  return { snapshots, classes, settings: { id: 'main', initialInvested: 16000 } }
 }

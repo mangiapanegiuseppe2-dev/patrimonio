@@ -1,8 +1,9 @@
 // Database locale (IndexedDB) gestito con Dexie.
 // I dati restano SOLO sul dispositivo: niente server, niente account.
 import Dexie, { type Table } from 'dexie'
-import { DEFAULT_SETTINGS, type Holding, type Settings, type Snapshot, type Watch } from './types'
+import { DEFAULT_SETTINGS, type AssetClass, type LegacySnapshot, type Settings, type Snapshot } from './types'
 import { generateDemoData } from './demo'
+import { defaultAssetClasses, migrateLegacy } from './migrate'
 
 /**
  * La modalità demo usa un database SEPARATO ("patrimonio-demo"),
@@ -42,33 +43,53 @@ export async function setDemoMode(on: boolean) {
 class PatrimonioDB extends Dexie {
   // "Table<Tipo, Chiave>": ogni tabella è come un elenco di oggetti con una chiave
   snapshots!: Table<Snapshot, string>
-  holdings!: Table<Holding, string>
-  watches!: Table<Watch, string>
+  assetClasses!: Table<AssetClass, string>
   settings!: Table<Settings, string>
 
   constructor(name: string) {
     super(name)
-    // Versione 1 dello schema. Qui si elencano solo le chiavi/indici, non tutti i campi.
-    // Se un giorno cambi la struttura, aggiungi this.version(2).stores({...}) sotto.
+    // Le "versioni" descrivono come è cambiata la struttura nel tempo.
+    // Qui si elencano solo le chiavi/indici, non tutti i campi.
+    // Dexie applica da solo le versioni mancanti quando apri l'app aggiornata.
+
+    // v1: titoli, orologi e oro fissi
     this.version(1).stores({
       snapshots: 'month', // chiave = "2026-11": un solo snapshot per mese
-      holdings: 'id, name', // indice su "name" per poterli ordinare per nome
+      holdings: 'id, name',
       watches: 'id, name',
       settings: 'id',
     })
+
+    // v2: asset class personalizzate. "upgrade" converte i dati già salvati.
+    this.version(2)
+      .stores({ assetClasses: 'id, order' })
+      .upgrade(async (tx) => {
+        const legacy = (await tx.table('snapshots').toArray()) as LegacySnapshot[]
+        const holdings = await tx.table('holdings').toArray()
+        const watches = await tx.table('watches').toArray()
+        const { classes, snapshots } = migrateLegacy(legacy, holdings, watches)
+        await tx.table('assetClasses').bulkAdd(classes)
+        await tx.table('snapshots').bulkPut(snapshots)
+      })
+
+    // v3: le vecchie tabelle titoli/orologi non servono più (null = elimina)
+    this.version(3).stores({ holdings: null, watches: null })
   }
 }
 
 export const db = new PatrimonioDB(isDemoMode() ? DEMO_DB_NAME : 'patrimonio')
 
 // "populate" scatta UNA volta sola, quando il database viene creato.
-// Nel database demo lo riempiamo con i dati di esempio.
+// Nel database vero mettiamo le asset class iniziali (ETF, Orologi, Oro),
+// nel database demo i dati di esempio.
 db.on('populate', (tx) => {
-  if (db.name !== DEMO_DB_NAME) return
+  if (db.name !== DEMO_DB_NAME) {
+    tx.table('assetClasses').bulkAdd(defaultAssetClasses())
+    return
+  }
   const demo = generateDemoData()
   tx.table('snapshots').bulkAdd(demo.snapshots)
-  tx.table('holdings').bulkAdd(demo.holdings)
-  tx.table('watches').bulkAdd(demo.watches)
+  tx.table('assetClasses').bulkAdd(demo.classes)
   tx.table('settings').add(demo.settings)
 })
 
@@ -89,7 +110,7 @@ export async function requestPersistentStorage(): Promise<boolean> {
   return false
 }
 
-/** Crea un id casuale per titoli e orologi. */
+/** Crea un id casuale (per le asset class). */
 export function newId(): string {
   // crypto.randomUUID esiste solo su https/localhost: quando provi l'app dal telefono
   // via http://192.168.x.x non c'è, quindi usiamo un id "tempo + casuale".

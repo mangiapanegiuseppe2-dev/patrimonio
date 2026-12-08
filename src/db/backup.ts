@@ -1,16 +1,17 @@
 // Backup: esporta tutti i dati in un file JSON e li reimporta.
 // Il file è leggibile anche a occhio (è testo), e contiene TUTTO:
-// snapshot, titoli, orologi e impostazioni.
+// snapshot, asset class e impostazioni.
+// I backup della versione 1 (titoli/orologi/oro fissi) vengono convertiti all'import.
 import { db, isDemoMode, saveSettings } from './db'
-import type { Holding, Settings, Snapshot, Watch } from './types'
+import { migrateLegacy } from './migrate'
+import type { AssetClass, LegacyItem, LegacySnapshot, Settings, Snapshot } from './types'
 
 export interface Backup {
   app: 'patrimonio'
-  version: 1
+  version: 2
   exportedAt: string // data/ora dell'export (ISO)
   snapshots: Snapshot[]
-  holdings: Holding[]
-  watches: Watch[]
+  assetClasses: AssetClass[]
   settings: Settings[]
 }
 
@@ -18,11 +19,10 @@ export interface Backup {
 export async function createBackup(): Promise<Backup> {
   return {
     app: 'patrimonio',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     snapshots: await db.snapshots.toArray(),
-    holdings: await db.holdings.toArray(),
-    watches: await db.watches.toArray(),
+    assetClasses: await db.assetClasses.toArray(),
     settings: await db.settings.toArray(),
   }
 }
@@ -72,26 +72,41 @@ export function parseBackup(text: string): Backup {
     throw new Error('Il file non è un JSON valido.')
   }
 
-  const b = data as Partial<Backup>
+  const b = data as Record<string, unknown> & { snapshots?: unknown[] }
   if (b?.app !== 'patrimonio' || !Array.isArray(b.snapshots)) {
     throw new Error('Il file non sembra un backup di questa app.')
   }
-  if (b.version !== 1) {
+  if (b.version !== 1 && b.version !== 2) {
     throw new Error(`Versione del backup non supportata (${String(b.version)}).`)
   }
-  for (const s of b.snapshots) {
+  for (const s of b.snapshots as Partial<Snapshot>[]) {
     if (typeof s?.month !== 'string' || !/^\d{4}-\d{2}$/.test(s.month) || typeof s.bank !== 'number') {
       throw new Error('Il backup contiene uno snapshot non valido.')
     }
   }
+  const settings = (b.settings as Settings[] | undefined) ?? []
+
+  // backup vecchio: convertiamo titoli/orologi/oro in asset class
+  if (b.version === 1) {
+    const { classes, snapshots } = migrateLegacy(
+      b.snapshots as LegacySnapshot[],
+      (b.holdings as LegacyItem[] | undefined) ?? [],
+      (b.watches as LegacyItem[] | undefined) ?? [],
+    )
+    return { app: 'patrimonio', version: 2, exportedAt: String(b.exportedAt ?? ''), snapshots, assetClasses: classes, settings }
+  }
+
+  const snapshots = b.snapshots as Snapshot[]
+  if (!snapshots.every((s) => Array.isArray(s.assets)) || !Array.isArray(b.assetClasses)) {
+    throw new Error('Il backup contiene uno snapshot non valido.')
+  }
   return {
     app: 'patrimonio',
-    version: 1,
-    exportedAt: b.exportedAt ?? '',
-    snapshots: b.snapshots,
-    holdings: b.holdings ?? [],
-    watches: b.watches ?? [],
-    settings: b.settings ?? [],
+    version: 2,
+    exportedAt: String(b.exportedAt ?? ''),
+    snapshots,
+    assetClasses: b.assetClasses as AssetClass[],
+    settings,
   }
 }
 
@@ -100,11 +115,10 @@ export function parseBackup(text: string): Backup {
  * Tutto avviene in una "transazione": o va a buon fine tutto, o non cambia niente.
  */
 export async function restoreBackup(backup: Backup): Promise<void> {
-  await db.transaction('rw', [db.snapshots, db.holdings, db.watches, db.settings], async () => {
-    await Promise.all([db.snapshots.clear(), db.holdings.clear(), db.watches.clear(), db.settings.clear()])
+  await db.transaction('rw', [db.snapshots, db.assetClasses, db.settings], async () => {
+    await Promise.all([db.snapshots.clear(), db.assetClasses.clear(), db.settings.clear()])
     await db.snapshots.bulkPut(backup.snapshots)
-    await db.holdings.bulkPut(backup.holdings)
-    await db.watches.bulkPut(backup.watches)
+    await db.assetClasses.bulkPut(backup.assetClasses)
     await db.settings.bulkPut(backup.settings)
   })
 }

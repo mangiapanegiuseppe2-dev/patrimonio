@@ -8,9 +8,9 @@ import GrowthChart from '../components/charts/GrowthChart'
 import NetWorthChart from '../components/charts/NetWorthChart'
 import SalaryChart from '../components/charts/SalaryChart'
 import UpdateBanner from '../components/UpdateBanner'
-import { useSettings, useSnapshots } from '../hooks/useData'
+import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
 import {
-  buildSeries, changeFromPrevious, changeYearToDate, etfPerformance, latestSnapshot,
+  buildSeries, changeFromPrevious, changeYearToDate, etfPerformance, investmentIds, latestSnapshot,
   netWorth, totalAssets, totalLiabilities, type Change,
 } from '../lib/calc'
 import { formatEuro, formatEuroSigned, formatPercent, formatPercentSigned } from '../lib/format'
@@ -19,7 +19,8 @@ import { monthLabel, monthName, snapshotDayLabel } from '../lib/months'
 export default function Dashboard() {
   const snapshots = useSnapshots()
   const settings = useSettings()
-  if (!snapshots || !settings) return <main className="page" /> // caricamento
+  const classes = useAssetClasses()
+  if (!snapshots || !settings || !classes) return <main className="page" /> // caricamento
 
   const latest = latestSnapshot(snapshots)
 
@@ -41,10 +42,11 @@ export default function Dashboard() {
   }
 
   const month = latest.month
-  const rows = buildSeries(snapshots, settings.initialInvested)
+  const invIds = investmentIds(classes) // asset class marcate "investimento"
+  const rows = buildSeries(snapshots, settings.initialInvested, invIds)
   const fromPrev = changeFromPrevious(snapshots, month)
   const ytd = changeYearToDate(snapshots, month)
-  const etf = etfPerformance(snapshots, month, settings.initialInvested)!
+  const etf = etfPerformance(snapshots, month, settings.initialInvested, invIds)!
 
   // tasso di risparmio: ultimo mese e media degli ultimi 12 (investito totale / stipendio totale)
   const last12 = rows.slice(-12)
@@ -96,7 +98,7 @@ export default function Dashboard() {
       {/* --- Grafici --- */}
       <NetWorthChart rows={rows} />
       <GrowthChart rows={rows} />
-      <AllocationChart snapshot={latest} />
+      <AllocationChart snapshot={latest} classes={classes} />
       <EtfChart rows={rows} />
       <SalaryChart rows={rows} />
       <AmexChart rows={rows} />

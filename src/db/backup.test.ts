@@ -27,13 +27,29 @@ describe('dati di esempio', () => {
 })
 
 describe('lettura backup', () => {
+  const demo3 = generateDemoData(3)
   const valid = {
-    app: 'patrimonio', version: 1, exportedAt: '2026-12-01T10:00:00Z',
-    snapshots: generateDemoData(3).snapshots, holdings: [], watches: [], settings: [],
+    app: 'patrimonio', version: 2, exportedAt: '2026-12-01T10:00:00Z',
+    snapshots: demo3.snapshots, assetClasses: demo3.classes, settings: [],
   }
 
   it('accetta un backup valido', () => {
     expect(parseBackup(JSON.stringify(valid)).snapshots).toHaveLength(3)
+  })
+
+  it('converte un backup della versione 1 (titoli/orologi/oro)', () => {
+    const v1 = {
+      app: 'patrimonio', version: 1, exportedAt: '', holdings: [], watches: [], settings: [],
+      snapshots: [{
+        month: '2026-11', bank: 1000, securities: [{ id: 'totale', name: 'Valore totale', value: 2000 }],
+        watches: [{ id: 'totale', name: 'Valore totale', value: 11000 }], goldGrams: 20, goldPricePerGram: 100,
+        amex: 500, salary: 0, invested: 0, updatedAt: 0,
+      }],
+    }
+    const b = parseBackup(JSON.stringify(v1))
+    expect(b.version).toBe(2)
+    expect(b.assetClasses.map((c) => c.name)).toEqual(['ETF e titoli', 'Orologi', 'Oro'])
+    expect(netWorth(b.snapshots[0])).toBe(1000 + 2000 + 11000 + 2000 - 500)
   })
 
   it('rifiuta file sbagliati con un messaggio chiaro', () => {

@@ -22,10 +22,10 @@ export default function EtfChart({ rows }: { rows: MonthRow[] }) {
           <LineChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid stroke={c.grid} vertical={false} />
             <XAxis dataKey="month" tickFormatter={monthShortLabel} minTickGap={24} {...axisProps(c)} />
-            <YAxis tickFormatter={formatEuroCompact} width={58} {...yScale(rows.flatMap((r) => [r.securities, r.cumulativeInvested]))}
+            <YAxis tickFormatter={formatEuroCompact} width={58} {...yScale(rows.flatMap((r) => [r.investments, r.cumulativeInvested]))}
               axisLine={false} {...axisProps(c)} />
             <Tooltip content={<ChartTooltip />} cursor={{ stroke: c.axis, strokeWidth: 1 }} />
-            <Line isAnimationActive={false} type="monotone" dataKey="securities" name="Valore" stroke={c.series1}
+            <Line isAnimationActive={false} type="monotone" dataKey="investments" name="Valore" stroke={c.series1}
               strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: c.surface, strokeWidth: 2 }} />
             {/* "stepAfter": il versato sale a gradini, un versamento al mese */}
             <Line isAnimationActive={false} type="stepAfter" dataKey="cumulativeInvested" name="Versato" stroke={c.series2}

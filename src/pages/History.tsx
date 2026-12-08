@@ -5,19 +5,18 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db } from '../db/db'
-import type { MonthKey, Snapshot } from '../db/types'
-import { useSnapshots } from '../hooks/useData'
-import {
-  changeFromPrevious, goldValue, netWorth, savingsRate, securitiesValue, sortByMonth, watchesValue,
-} from '../lib/calc'
+import type { AssetClass, AssetLine, MonthKey, Snapshot } from '../db/types'
+import { useAssetClasses, useSnapshots } from '../hooks/useData'
+import { changeFromPrevious, netWorth, savingsRate, sortByMonth } from '../lib/calc'
 import { formatEuro, formatEuroSigned, formatNumber, formatPercent } from '../lib/format'
 import { addMonths, monthLabel } from '../lib/months'
 
 export default function History() {
   const snapshots = useSnapshots()
+  const classes = useAssetClasses()
   const [openMonth, setOpenMonth] = useState<MonthKey | null>(null) // riga aperta
 
-  if (!snapshots) return <main className="page" /> // caricamento
+  if (!snapshots || !classes) return <main className="page" /> // caricamento
 
   if (snapshots.length === 0) {
     return (
@@ -86,7 +85,7 @@ export default function History() {
                   {change ? formatEuroSigned(change.amount, 0) : '—'}
                 </span>
               </button>
-              {isOpen && <Details snap={snap} onDelete={() => remove(month)} />}
+              {isOpen && <Details snap={snap} classes={classes} onDelete={() => remove(month)} />}
             </div>
           )
         })}
@@ -96,14 +95,25 @@ export default function History() {
 }
 
 /** Dettaglio di uno snapshot: tutte le voci + bottoni. */
-function Details({ snap, onDelete }: { snap: Snapshot; onDelete: () => void }) {
+function Details({ snap, classes, onDelete }: { snap: Snapshot; classes: AssetClass[]; onDelete: () => void }) {
   const rate = savingsRate(snap)
+  const order = new Map(classes.map((c) => [c.id, c.order]))
+  const lines = [...snap.assets].sort(
+    (a, b) => (order.get(a.classId) ?? Infinity) - (order.get(b.classId) ?? Infinity),
+  )
+  /** Etichetta di una riga: nome attuale dell'asset class (+ quantità × prezzo se serve). */
+  function lineLabel(l: AssetLine): string {
+    const c = classes.find((x) => x.id === l.classId)
+    const name = c?.name ?? l.name
+    if (l.quantity === undefined) return name
+    const unit = c?.unit ? ` ${c.unit}` : ''
+    const q = formatNumber(l.quantity, Number.isInteger(l.quantity) ? 0 : 2)
+    return `${name} (${q}${unit} × ${formatEuro(l.price ?? 0)})`
+  }
   // ogni riga: [etichetta, valore già formattato]
   const rows: [string, string][] = [
     ['Conto bancario', formatEuro(snap.bank)],
-    ['Portafoglio titoli', formatEuro(securitiesValue(snap))],
-    ['Orologi', formatEuro(watchesValue(snap))],
-    [`Oro (${formatNumber(snap.goldGrams, 0)} g × ${formatEuro(snap.goldPricePerGram)})`, formatEuro(goldValue(snap))],
+    ...lines.map((l): [string, string] => [lineLabel(l), formatEuro(l.value)]),
     ['Carta Amex', formatEuro(-snap.amex)],
     ['Stipendio', formatEuro(snap.salary)],
     ['Investito in ETF', formatEuro(snap.invested)],
@@ -113,19 +123,13 @@ function Details({ snap, onDelete }: { snap: Snapshot; onDelete: () => void }) {
   return (
     <div className="details">
       <dl>
-        {rows.map(([label, value]) => (
-          <div key={label}>
+        {rows.map(([label, value], i) => (
+          <div key={i}>
             <dt>{label}</dt>
             <dd className="num">{value}</dd>
           </div>
         ))}
       </dl>
-      {/* se il portafoglio è diviso per titolo, mostriamo anche le singole righe */}
-      {snap.securities.length > 1 && (
-        <p className="muted small">
-          {snap.securities.map((l) => `${l.name} ${formatEuro(l.value, 0)}`).join(' · ')}
-        </p>
-      )}
       {snap.note && <p className="small">📝 {snap.note}</p>}
       <div className="details-actions">
         <Link to={`/aggiorna/${snap.month}`} className="button">Modifica</Link>

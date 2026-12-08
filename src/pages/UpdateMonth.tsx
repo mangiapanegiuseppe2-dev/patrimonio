@@ -10,9 +10,9 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import MoneyInput from '../components/MoneyInput'
 import { db } from '../db/db'
-import { TOTAL_LINE_ID, type Holding, type MonthKey, type Snapshot, type ValueLine, type Watch } from '../db/types'
-import { useHoldings, useSnapshots, useWatches } from '../hooks/useData'
-import { goldValue, netWorth, previousSnapshot, sumLines, totalAssets, totalLiabilities } from '../lib/calc'
+import type { AssetClass, AssetLine, MonthKey, Snapshot } from '../db/types'
+import { useAssetClasses, useSnapshots } from '../hooks/useData'
+import { netWorth, previousSnapshot, totalAssets, totalLiabilities } from '../lib/calc'
 import { formatEuro, formatEuroSigned, parseNumber, toInputString } from '../lib/format'
 import { monthLabel, monthOf, monthToFill, snapshotDayLabel } from '../lib/months'
 
@@ -20,18 +20,22 @@ import { monthLabel, monthOf, monthToFill, snapshotDayLabel } from '../lib/month
 // Stato del form: tutti i valori sono TESTO (quello che scrivi), non numeri
 // ---------------------------------------------------------------------------
 
-interface LineField {
-  id: string
+/** I campi di un'asset class nel form. */
+interface ClassField {
+  classId: string
   name: string
-  value: string
+  kind: AssetClass['kind']
+  unit: string
+  stable: boolean
+  archived: boolean
+  value: string // per 'value'
+  quantity: string // per 'quantity'
+  price: string // per 'quantity'
 }
 
 interface FormState {
   bank: string
-  securities: LineField[]
-  watches: LineField[]
-  goldGrams: string
-  goldPrice: string
+  assets: ClassField[]
   amex: string
   salary: string
   invested: string
@@ -45,56 +49,52 @@ function num(text: string): number {
   return Math.round((parseNumber(text) ?? 0) * 10_000) / 10_000
 }
 
-/**
- * Prepara le righe di titoli o orologi:
- * una riga per ogni voce attiva (non archiviata), col valore preso da "source".
- * In modifica (keepOthers) teniamo anche le righe già salvate di voci poi archiviate,
- * così modificare un mese vecchio non le cancella.
- */
-function buildLines(
-  items: (Holding | Watch)[],
-  source: ValueLine[] | undefined,
-  keepOthers: boolean,
-): LineField[] {
-  const rows = items
-    .filter((item) => !item.archived)
-    .map((item) => {
-      const saved = source?.find((l) => l.id === item.id)
-      return { id: item.id, name: item.name, value: toInputString(saved?.value ?? 0, true) }
-    })
-  if (keepOthers && source) {
-    for (const line of source) {
-      if (!rows.some((r) => r.id === line.id)) {
-        rows.push({ id: line.id, name: line.name, value: toInputString(line.value, true) })
-      }
-    }
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** Una riga del form per un'asset class, coi valori presi dalla riga salvata (se c'è). */
+function classField(c: AssetClass, saved: AssetLine | undefined): ClassField {
+  return {
+    classId: c.id,
+    name: c.name,
+    kind: c.kind,
+    unit: c.unit ?? '',
+    stable: c.stable,
+    archived: c.archived,
+    value: toInputString(saved?.value ?? 0, true),
+    quantity: toInputString(saved?.quantity ?? 0, true),
+    price: toInputString(saved?.price ?? 0, true),
   }
-  return rows
 }
 
 function buildInitialForm(
   existing: Snapshot | undefined,
   previous: Snapshot | undefined,
-  holdings: Holding[],
-  watches: Watch[],
+  classes: AssetClass[],
 ): FormState {
   const source = existing ?? previous // da dove prendere i valori
   const isEdit = existing !== undefined
+  const saved = (id: string) => source?.assets.find((l) => l.classId === id)
 
-  // Titoli e orologi: se non ne hai definiti in Impostazioni, c'è un solo campo "Valore totale"
-  // (che riparte dal totale del mese prima)
-  function linesOrTotal(items: (Holding | Watch)[], lines: ValueLine[] | undefined): LineField[] {
-    if (items.some((i) => !i.archived)) return buildLines(items, lines, isEdit)
-    const total = lines ? sumLines(lines) : 0
-    return [{ id: TOTAL_LINE_ID, name: 'Valore totale', value: toInputString(total, true) }]
+  // Una sezione per ogni asset class attiva.
+  // In modifica teniamo anche quelle poi archiviate che in quel mese avevano un valore,
+  // così modificare un mese vecchio non le cancella.
+  const assets = classes
+    .filter((c) => !c.archived || (isEdit && saved(c.id)))
+    .map((c) => classField(c, saved(c.id)))
+
+  // righe salvate di asset class che non esistono più (per sicurezza: non perderle)
+  if (isEdit) {
+    for (const line of existing.assets) {
+      if (!assets.some((a) => a.classId === line.classId)) {
+        const kind = line.quantity !== undefined ? 'quantity' : 'value'
+        assets.push(classField({ id: line.classId, name: line.name, kind, investment: false, stable: false, archived: true, order: 999 }, line))
+      }
+    }
   }
 
   return {
     bank: toInputString(source?.bank ?? 0, true),
-    securities: linesOrTotal(holdings, source?.securities),
-    watches: linesOrTotal(watches, source?.watches),
-    goldGrams: toInputString(source?.goldGrams ?? 0, true),
-    goldPrice: toInputString(source?.goldPricePerGram ?? 0, true),
+    assets,
     amex: toInputString(source?.amex ?? 0, true),
     salary: toInputString(source?.salary ?? 0, true),
     invested: toInputString(source?.invested ?? 0, true),
@@ -102,17 +102,22 @@ function buildInitialForm(
   }
 }
 
+/** Converte i campi di un'asset class in una riga da salvare. */
+function fieldToLine(a: ClassField): AssetLine {
+  if (a.kind === 'quantity') {
+    const quantity = num(a.quantity)
+    const price = num(a.price)
+    return { classId: a.classId, name: a.name, quantity, price, value: round2(quantity * price) }
+  }
+  return { classId: a.classId, name: a.name, value: num(a.value) }
+}
+
 /** Converte il form in uno Snapshot da salvare. */
 function formToSnapshot(month: MonthKey, f: FormState): Snapshot {
-  const toLines = (rows: LineField[]): ValueLine[] =>
-    rows.map((r) => ({ id: r.id, name: r.name, value: num(r.value) }))
   return {
     month,
     bank: num(f.bank),
-    securities: toLines(f.securities),
-    watches: toLines(f.watches),
-    goldGrams: num(f.goldGrams),
-    goldPricePerGram: num(f.goldPrice),
+    assets: f.assets.map(fieldToLine),
     amex: num(f.amex),
     salary: num(f.salary),
     invested: num(f.invested),
@@ -124,9 +129,8 @@ function formToSnapshot(month: MonthKey, f: FormState): Snapshot {
 /** true se almeno un campo contiene testo che non è un numero. */
 function hasErrors(f: FormState): boolean {
   const texts = [
-    f.bank, f.goldGrams, f.goldPrice, f.amex, f.salary, f.invested,
-    ...f.securities.map((r) => r.value),
-    ...f.watches.map((r) => r.value),
+    f.bank, f.amex, f.salary, f.invested,
+    ...f.assets.flatMap((a) => (a.kind === 'quantity' ? [a.quantity, a.price] : [a.value])),
   ]
   return texts.some((t) => t.trim() !== '' && parseNumber(t) === null)
 }
@@ -141,11 +145,10 @@ export default function UpdateMonth() {
   const month = params.month && /^\d{4}-\d{2}$/.test(params.month) ? params.month : monthToFill()
 
   const snapshots = useSnapshots()
-  const holdings = useHoldings()
-  const watches = useWatches()
+  const classes = useAssetClasses()
 
   // dati ancora in caricamento
-  if (!snapshots || !holdings || !watches) return <main className="page" />
+  if (!snapshots || !classes) return <main className="page" />
 
   const existing = snapshots.find((s) => s.month === month)
   const previous = previousSnapshot(snapshots, month)
@@ -157,7 +160,7 @@ export default function UpdateMonth() {
       month={month}
       existing={existing}
       previous={previous}
-      initial={buildInitialForm(existing, previous, holdings, watches)}
+      initial={buildInitialForm(existing, previous, classes)}
     />
   )
 }
@@ -177,21 +180,22 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
   const navigate = useNavigate()
   const [form, setForm] = useState<FormState>(initial)
   const [saving, setSaving] = useState(false)
-  // Orologi: la sezione parte CHIUSA se c'è già un valore (di solito non cambia da un mese all'altro)
-  const [watchesOpen, setWatchesOpen] = useState(
-    () => initial.watches.every((r) => (parseNumber(r.value) ?? 0) === 0),
+  // Asset class "a valore stabile" (es. orologi): la sezione parte CHIUSA se c'è già un valore,
+  // così non devi riscriverlo ogni mese. Qui teniamo l'elenco di quelle aperte.
+  const [open, setOpen] = useState<Set<string>>(
+    () => new Set(initial.assets.filter((a) => !a.stable || num(a.value) === 0).map((a) => a.classId)),
   )
 
   /** Aggiorna un campo semplice, es. set('bank', '1.234') */
-  function set(field: keyof Omit<FormState, 'securities' | 'watches'>, value: string) {
+  function set(field: keyof Omit<FormState, 'assets'>, value: string) {
     setForm((f) => ({ ...f, [field]: value }))
   }
 
-  /** Aggiorna una riga di titoli o orologi */
-  function setLine(list: 'securities' | 'watches', id: string, value: string) {
+  /** Aggiorna un campo di un'asset class, es. setAsset('gold', 'price', '110') */
+  function setAsset(classId: string, field: 'value' | 'quantity' | 'price', value: string) {
     setForm((f) => ({
       ...f,
-      [list]: f[list].map((row) => (row.id === id ? { ...row, value } : row)),
+      assets: f.assets.map((a) => (a.classId === classId ? { ...a, [field]: value } : a)),
     }))
   }
 
@@ -244,58 +248,46 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
           hint="Prima dell'addebito Amex (se è già passato, riaggiungilo al saldo)" />
       </section>
 
-      <section className="card">
-        <h2>Portafoglio titoli</h2>
-        {form.securities.map((row) => (
-          <MoneyInput key={row.id} label={row.name} value={row.value}
-            onChange={(v) => setLine('securities', row.id, v)} />
-        ))}
-        {form.securities.length > 1 && (
-          <div className="line-total">
-            Totale <span className="num">{formatEuro(sumLines(draft.securities))}</span>
-          </div>
-        )}
-        {form.securities[0]?.id === TOTAL_LINE_ID && (
-          <p className="muted small">Puoi dividerlo per singolo ETF/titolo in Impostazioni.</p>
-        )}
-      </section>
-
-      <section className="card">
-        <h2>Orologi</h2>
-        {watchesOpen ? (
-          <>
-            {form.watches.map((row) => (
-              <MoneyInput key={row.id} label={row.name} value={row.value}
-                hint="Valore stimato" onChange={(v) => setLine('watches', row.id, v)} />
-            ))}
-            {form.watches.length > 1 && (
-              <div className="line-total">
-                Totale <span className="num">{formatEuro(sumLines(draft.watches))}</span>
+      {form.assets.map((a) => {
+        const value = fieldToLine(a).value
+        return (
+          <section className="card" key={a.classId}>
+            <h2>
+              {a.name}
+              {a.archived && <span className="muted small"> · archiviata</span>}
+            </h2>
+            {!open.has(a.classId) ? (
+              // Chiusa: il valore resta quello del mese prima, senza doverlo riscrivere
+              <div className="collapsed-row">
+                <div>
+                  <strong className="num">{formatEuro(value)}</strong>
+                  <div className="muted small">{existing ? 'valore salvato' : 'come il mese prima'}</div>
+                </div>
+                <button onClick={() => setOpen((o) => new Set(o).add(a.classId))}>Modifica</button>
               </div>
+            ) : a.kind === 'quantity' ? (
+              <>
+                <div className="row">
+                  <MoneyInput label="Quantità" suffix={a.unit} value={a.quantity}
+                    onChange={(v) => setAsset(a.classId, 'quantity', v)} />
+                  <MoneyInput label={a.unit ? `Prezzo per ${a.unit}` : 'Prezzo unitario'}
+                    suffix={a.unit ? `€/${a.unit}` : '€'} value={a.price}
+                    onChange={(v) => setAsset(a.classId, 'price', v)} />
+                </div>
+                <div className="line-total">
+                  Valore <span className="num">{formatEuro(value)}</span>
+                </div>
+              </>
+            ) : (
+              <MoneyInput label="Valore" value={a.value} hint={a.stable ? 'Valore stimato' : undefined}
+                onChange={(v) => setAsset(a.classId, 'value', v)} />
             )}
-          </>
-        ) : (
-          // Chiuso: il valore resta quello del mese prima, senza doverlo riscrivere
-          <div className="collapsed-row">
-            <div>
-              <strong className="num">{formatEuro(sumLines(draft.watches))}</strong>
-              <div className="muted small">{existing ? 'valore salvato' : 'come il mese prima'}</div>
-            </div>
-            <button onClick={() => setWatchesOpen(true)}>Modifica</button>
-          </div>
-        )}
-      </section>
-
-      <section className="card">
-        <h2>Oro</h2>
-        <div className="row">
-          <MoneyInput label="Grammi" suffix="g" value={form.goldGrams} onChange={(v) => set('goldGrams', v)} />
-          <MoneyInput label="Prezzo al grammo" suffix="€/g" value={form.goldPrice} onChange={(v) => set('goldPrice', v)} />
-        </div>
-        <div className="line-total">
-          Valore <span className="num">{formatEuro(goldValue(draft))}</span>
-        </div>
-      </section>
+          </section>
+        )
+      })}
+      {form.assets.length === 0 && (
+        <p className="muted small">Puoi aggiungere ETF, oro, orologi… come asset class in Impostazioni.</p>
+      )}
 
       {/* --- Debiti --- */}
       <section className="card">

@@ -1,11 +1,11 @@
-// Impostazioni: versato iniziale, titoli, orologi, backup, tema, dati di esempio.
+// Impostazioni: versato iniziale, asset class, blocco, backup, tema, dati di esempio.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import ItemManager from '../components/ItemManager'
+import AssetClassManager from '../components/AssetClassManager'
 import MoneyInput from '../components/MoneyInput'
 import { exportBackup, parseBackup, restoreBackup } from '../db/backup'
 import { isDemoMode, saveSettings, setDemoMode } from '../db/db'
 import type { Settings as SettingsType } from '../db/types'
-import { useHoldings, useSettings, useWatches } from '../hooks/useData'
+import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
 import { parseNumber, toInputString } from '../lib/format'
 import { disableLock, enableLock, isLockEnabled, isLockSupported } from '../lib/lock'
 import { getTheme, setTheme, type ThemeChoice } from '../lib/theme'
@@ -18,9 +18,9 @@ const THEME_OPTIONS: { value: ThemeChoice; label: string }[] = [
 
 export default function Settings() {
   const settings = useSettings()
-  const holdings = useHoldings()
-  const watches = useWatches()
-  if (!settings || !holdings || !watches) return <main className="page" /> // caricamento
+  const classes = useAssetClasses()
+  const snapshots = useSnapshots()
+  if (!settings || !classes || !snapshots) return <main className="page" /> // caricamento
 
   return (
     <main className="page">
@@ -28,27 +28,7 @@ export default function Settings() {
 
       <InitialInvested settings={settings} />
 
-      <ItemManager
-        table="holdings"
-        items={holdings}
-        title="Titoli ed ETF"
-        placeholder="es. VWCE"
-        help={
-          'Se aggiungi dei titoli, nel form del mese inserirai il valore di ognuno. ' +
-          'Se non ne aggiungi nessuno, c\'è un unico campo "Valore totale".'
-        }
-      />
-
-      <ItemManager
-        table="watches"
-        items={watches}
-        title="Orologi"
-        placeholder="es. Omega Seamaster"
-        help={
-          "Se non aggiungi orologi, c'è un unico \"Valore totale\". In ogni caso il valore si riporta " +
-          "uguale ogni mese: nel form lo cambi solo se serve, con \"Modifica\". Se vendi un orologio, archivialo."
-        }
-      />
+      <AssetClassManager classes={classes} snapshots={snapshots} />
 
       <LockSection />
       <BackupSection settings={settings} />

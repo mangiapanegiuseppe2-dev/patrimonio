@@ -1,10 +1,11 @@
 // Test dei calcoli e della formattazione. Si eseguono con:  npm test
 // Ogni "it(...)" è un controllo: se un numero non torna, il test lo segnala.
 import { describe, expect, it } from 'vitest'
-import type { Snapshot } from '../db/types'
+import type { LegacySnapshot, Snapshot } from '../db/types'
+import { defaultAssetClasses, migrateLegacy } from '../db/migrate'
 import {
   allocation, averageAmex, averageMonthlyGrowth, buildSeries, monthlyGrowth, changeFromPrevious, changeYearToDate,
-  cumulativeInvested, etfPerformance, goldValue, missingMonths, netWorth, savingsRate,
+  cumulativeInvested, etfPerformance, missingMonths, netWorth, savingsRate,
 } from './calc'
 import { formatEuro, formatEuroSigned, formatPercent, parseNumber } from './format'
 import { addMonths, monthLabel, monthToFill, snapshotDayLabel } from './months'
@@ -14,10 +15,11 @@ function snap(month: string, over: Partial<Snapshot> = {}): Snapshot {
   return {
     month,
     bank: 10000,
-    securities: [{ id: 'totale', name: 'Totale', value: 20000 }],
-    watches: [{ id: 'w1', name: 'Orologio', value: 5000 }],
-    goldGrams: 10,
-    goldPricePerGram: 100,
+    assets: [
+      { classId: 'etf', name: 'ETF e titoli', value: 20000 },
+      { classId: 'watches', name: 'Orologi', value: 5000 },
+      { classId: 'gold', name: 'Oro', quantity: 10, price: 100, value: 1000 },
+    ],
     amex: 1000,
     salary: 2500,
     invested: 500,
@@ -62,10 +64,11 @@ describe('mesi', () => {
   })
 })
 
+const classes = defaultAssetClasses() // ETF e titoli (investimento), Orologi, Oro
+
 describe('calcoli su uno snapshot', () => {
   it('patrimonio netto = attivi − debiti', () => {
     // 10.000 conto + 20.000 titoli + 5.000 orologi + 1.000 oro − 1.000 Amex
-    expect(goldValue(snap('2026-01'))).toBe(1000)
     expect(netWorth(snap('2026-01'))).toBe(35000)
   })
   it('tasso di risparmio = investito / stipendio', () => {
@@ -73,12 +76,16 @@ describe('calcoli su uno snapshot', () => {
     expect(savingsRate(snap('2026-01', { salary: 0 }))).toBeNull()
   })
   it('allocazione: la liquidità è al netto dell\'Amex', () => {
-    const cash = allocation(snap('2026-01')).find((s) => s.key === 'cash')!
+    const cash = allocation(snap('2026-01'), classes).find((s) => s.key === 'cash')!
     expect(cash.value).toBe(9000) // 10.000 conto − 1.000 Amex
   })
   it('allocazione: le quote sommano a 1', () => {
-    const total = allocation(snap('2026-01')).reduce((t, s) => t + s.share, 0)
+    const total = allocation(snap('2026-01'), classes).reduce((t, s) => t + s.share, 0)
     expect(total).toBeCloseTo(1)
+  })
+  it('allocazione: una fetta per asset class, nell\'ordine delle impostazioni', () => {
+    const keys = allocation(snap('2026-01'), classes).map((s) => s.key)
+    expect(keys).toEqual(['cash', 'etf', 'watches', 'gold'])
   })
 })
 
@@ -109,7 +116,7 @@ describe('calcoli sullo storico', () => {
 
   it('versato ETF = capitale iniziale + investimenti mensili', () => {
     expect(cumulativeInvested(history, '2026-01', 15000)).toBe(16000)
-    const perf = etfPerformance(history, '2026-03', 15000)!
+    const perf = etfPerformance(history, '2026-03', 15000, ['etf'])!
     expect(perf.invested).toBe(16500)
     expect(perf.gain).toBe(3500) // 20.000 di valore − 16.500 versati
     expect(perf.gainPct).toBeCloseTo(3500 / 16500)
@@ -120,9 +127,10 @@ describe('calcoli sullo storico', () => {
   })
 
   it('la serie per i grafici è ordinata e cumula il versato', () => {
-    const rows = buildSeries([...history].reverse(), 15000)
+    const rows = buildSeries([...history].reverse(), 15000, ['etf'])
     expect(rows.map((r) => r.month)).toEqual(['2025-12', '2026-01', '2026-03'])
     expect(rows.map((r) => r.cumulativeInvested)).toEqual([15500, 16000, 16500])
+    expect(rows[0].investments).toBe(20000)
   })
 
   it('crescita mese su mese e media composta', () => {
@@ -138,5 +146,36 @@ describe('calcoli sullo storico', () => {
     const rows = buildSeries([snap('2026-01', { amex: 0 }), snap('2026-02', { amex: 600 }), snap('2026-03', { amex: 1000 })], 0)
     expect(averageAmex(rows)).toBe(800)
     expect(averageAmex(buildSeries([snap('2026-01', { amex: 0 })], 0))).toBeNull()
+  })
+})
+
+describe('conversione dal formato vecchio', () => {
+  const legacy: LegacySnapshot = {
+    month: '2026-11', bank: 10000,
+    securities: [{ id: 'totale', name: 'Valore totale', value: 20000 }],
+    watches: [{ id: 'w1', name: 'Rolex', value: 3000 }, { id: 'w2', name: 'Omega', value: 2000 }],
+    goldGrams: 10, goldPricePerGram: 100,
+    amex: 1000, salary: 2500, invested: 500, updatedAt: 0,
+  }
+
+  it('titoli, orologi e oro diventano asset class, patrimonio invariato', () => {
+    const { classes: cls, snapshots } = migrateLegacy([legacy], [], [])
+    expect(cls.map((c) => c.id)).toEqual(['etf', 'watches', 'gold'])
+    expect(cls.find((c) => c.id === 'etf')!.investment).toBe(true)
+    expect(cls.find((c) => c.id === 'watches')!.stable).toBe(true)
+    const s = snapshots[0]
+    expect(s.assets.find((l) => l.classId === 'watches')!.value).toBe(5000)
+    expect(s.assets.find((l) => l.classId === 'gold')).toMatchObject({ quantity: 10, price: 100, value: 1000 })
+    expect(netWorth(s)).toBe(35000) // 10.000 + 20.000 + 5.000 + 1.000 − 1.000
+  })
+
+  it('i titoli separati diventano asset class separate', () => {
+    const multi = {
+      ...legacy,
+      securities: [{ id: 'h1', name: 'VWCE', value: 15000 }, { id: 'h2', name: 'Bond', value: 5000 }],
+    }
+    const { classes: cls, snapshots } = migrateLegacy([multi], [{ id: 'h1', name: 'VWCE', archived: false }], [])
+    expect(cls.map((c) => c.name)).toEqual(['VWCE', 'Bond', 'Orologi', 'Oro'])
+    expect(etfPerformance(snapshots, '2026-11', 19500, ['h1', 'h2'])!.gain).toBe(0)
   })
 })

@@ -13,6 +13,8 @@ export interface ChartColors {
   series2: string // arancio
   series3: string // verde acqua
   series4: string // giallo
+  palette: string[] // tutti gli 8 colori in ordine (per voci variabili, es. asset class)
+  other: string // grigio, quando i colori finiscono
   negativeBar: string // rosso, per le barre negative
   grid: string
   axis: string // testo degli assi
@@ -27,6 +29,8 @@ function readColors(): ChartColors {
     series2: v('--series-2'),
     series3: v('--series-3'),
     series4: v('--series-4'),
+    palette: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
+    other: v('--series-other'),
     negativeBar: v('--series-neg'),
     grid: v('--grid'),
     axis: v('--text-muted'),

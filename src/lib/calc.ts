@@ -1,7 +1,7 @@
 // TUTTI i calcoli dell'app stanno qui.
 // Sono "funzioni pure": ricevono dei dati e restituiscono un risultato,
 // senza leggere il database né toccare lo schermo. Così sono facili da capire e da testare.
-import type { MonthKey, Snapshot, ValueLine } from '../db/types'
+import type { AssetClass, AssetLine, MonthKey, Snapshot } from '../db/types'
 import { addMonths, makeMonthKey, monthShortLabel, parseMonthKey } from './months'
 import { round2 } from './format'
 
@@ -9,32 +9,33 @@ import { round2 } from './format'
 // Calcoli su un singolo snapshot
 // ---------------------------------------------------------------------------
 
-/** Somma dei valori di una lista di righe (titoli o orologi). */
-export function sumLines(lines: ValueLine[]): number {
+/** Somma dei valori di una lista di righe. */
+export function sumLines(lines: AssetLine[]): number {
   return round2(lines.reduce((tot, line) => tot + line.value, 0))
 }
 
-/** Valore del portafoglio titoli. */
-export function securitiesValue(s: Snapshot): number {
-  return sumLines(s.securities)
+/** Valore di tutte le asset class (tutto tranne il conto). */
+export function assetsValue(s: Snapshot): number {
+  return sumLines(s.assets)
 }
 
-/** Valore totale degli orologi. */
-export function watchesValue(s: Snapshot): number {
-  return sumLines(s.watches)
+/** Valore delle sole asset class indicate (es. quelle marcate "investimento"). */
+export function classesValue(s: Snapshot, classIds: Iterable<string>): number {
+  const ids = new Set(classIds)
+  return sumLines(s.assets.filter((l) => ids.has(l.classId)))
 }
 
-/** Valore dell'oro = grammi × prezzo al grammo. */
-export function goldValue(s: Snapshot): number {
-  return round2(s.goldGrams * s.goldPricePerGram)
+/** Id delle asset class che contano come "investimento" (versato vs valore). */
+export function investmentIds(classes: AssetClass[]): string[] {
+  return classes.filter((c) => c.investment).map((c) => c.id)
 }
 
-/** Attivi = conto + titoli + orologi + oro. */
+/** Attivi = conto + tutte le asset class. */
 export function totalAssets(s: Snapshot): number {
-  return round2(s.bank + securitiesValue(s) + watchesValue(s) + goldValue(s))
+  return round2(s.bank + assetsValue(s))
 }
 
-/** Debiti = saldo Amex. (Se in futuro aggiungi altri debiti, sommali qui.) */
+/** Debiti = addebito Amex. (Se in futuro aggiungi altri debiti, sommali qui.) */
 export function totalLiabilities(s: Snapshot): number {
   return round2(s.amex)
 }
@@ -49,25 +50,34 @@ export function savingsRate(s: Snapshot): number | null {
   return s.salary > 0 ? s.invested / s.salary : null
 }
 
-/** Una fetta dell'allocazione (per il grafico a torta/barre). */
+/** Una fetta dell'allocazione (per il grafico a torta). */
 export interface AllocationSlice {
-  key: 'cash' | 'securities' | 'watches' | 'gold'
+  key: string // 'cash' oppure l'id dell'asset class
   label: string
   value: number
   share: number // quota sul totale (0-1)
 }
 
 /**
- * Allocazione del patrimonio: liquidità / ETF / orologi / oro.
+ * Allocazione del patrimonio: liquidità + una fetta per ogni asset class,
+ * nell'ordine scelto nelle Impostazioni.
  * La liquidità è GIÀ AL NETTO dell'Amex (conto − addebito), quindi le fette
  * sommano al patrimonio netto.
  */
-export function allocation(s: Snapshot): AllocationSlice[] {
+export function allocation(s: Snapshot, classes: AssetClass[]): AllocationSlice[] {
+  const order = new Map(classes.map((c) => [c.id, c.order]))
+  const lines = [...s.assets].sort(
+    (a, b) => (order.get(a.classId) ?? Infinity) - (order.get(b.classId) ?? Infinity),
+  )
   const parts = [
-    { key: 'cash' as const, label: 'Liquidità', value: round2(s.bank - s.amex) },
-    { key: 'securities' as const, label: 'ETF e titoli', value: securitiesValue(s) },
-    { key: 'watches' as const, label: 'Orologi', value: watchesValue(s) },
-    { key: 'gold' as const, label: 'Oro', value: goldValue(s) },
+    { key: 'cash', label: 'Liquidità', value: round2(s.bank - s.amex) },
+    ...lines
+      .filter((l) => l.value !== 0)
+      .map((l) => ({
+        key: l.classId,
+        label: classes.find((c) => c.id === l.classId)?.name ?? l.name,
+        value: l.value,
+      })),
   ]
   const total = parts.reduce((t, p) => t + Math.max(p.value, 0), 0)
   return parts.map((p) => ({ ...p, share: total > 0 ? Math.max(p.value, 0) / total : 0 }))
@@ -141,7 +151,7 @@ export function cumulativeInvested(
   return round2(initialInvested + sumMonthly)
 }
 
-/** Guadagno/perdita di mercato degli ETF. */
+/** Guadagno/perdita di mercato degli investimenti (asset class marcate "investimento"). */
 export interface EtfPerformance {
   invested: number // totale versato
   value: number // valore attuale del portafoglio
@@ -153,11 +163,12 @@ export function etfPerformance(
   snapshots: Snapshot[],
   month: MonthKey,
   initialInvested: number,
+  investmentClassIds: string[],
 ): EtfPerformance | null {
   const current = snapshots.find((s) => s.month === month)
   if (!current) return null
   const invested = cumulativeInvested(snapshots, month, initialInvested)
-  const value = securitiesValue(current)
+  const value = classesValue(current, investmentClassIds)
   const gain = round2(value - invested)
   return { invested, value, gain, gainPct: invested > 0 ? gain / invested : null }
 }
@@ -196,9 +207,7 @@ export interface MonthRow {
   label: string // "nov 26"
   netWorth: number
   bank: number
-  securities: number
-  watches: number
-  gold: number
+  investments: number // valore delle asset class "investimento"
   amex: number
   salary: number
   invested: number
@@ -206,7 +215,11 @@ export interface MonthRow {
   cumulativeInvested: number
 }
 
-export function buildSeries(snapshots: Snapshot[], initialInvested: number): MonthRow[] {
+export function buildSeries(
+  snapshots: Snapshot[],
+  initialInvested: number,
+  investmentClassIds: string[] = [],
+): MonthRow[] {
   let cumulative = initialInvested
   return sortByMonth(snapshots).map((s) => {
     cumulative += s.invested
@@ -215,9 +228,7 @@ export function buildSeries(snapshots: Snapshot[], initialInvested: number): Mon
       label: monthShortLabel(s.month),
       netWorth: netWorth(s),
       bank: s.bank,
-      securities: securitiesValue(s),
-      watches: watchesValue(s),
-      gold: goldValue(s),
+      investments: classesValue(s, investmentClassIds),
       amex: s.amex,
       salary: s.salary,
       invested: s.invested,

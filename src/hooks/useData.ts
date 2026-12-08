@@ -11,14 +11,9 @@ export function useSnapshots() {
   return useLiveQuery(() => db.snapshots.orderBy('month').toArray(), [])
 }
 
-/** Titoli/ETF (anche archiviati), in ordine di nome. */
-export function useHoldings() {
-  return useLiveQuery(() => db.holdings.orderBy('name').toArray(), [])
-}
-
-/** Orologi (anche archiviati), in ordine di nome. */
-export function useWatches() {
-  return useLiveQuery(() => db.watches.orderBy('name').toArray(), [])
+/** Asset class (anche archiviate), nell'ordine scelto nelle Impostazioni. */
+export function useAssetClasses() {
+  return useLiveQuery(() => db.assetClasses.orderBy('order').toArray(), [])
 }
 
 /** Impostazioni (se non ancora salvate, quelle predefinite). */

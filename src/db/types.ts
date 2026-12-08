@@ -4,33 +4,38 @@
 /** Mese nel formato "AAAA-MM", es. "2026-11". È anche la chiave dello snapshot. */
 export type MonthKey = string
 
-/** Un titolo/ETF del portafoglio (anagrafica gestita nelle Impostazioni). */
-export interface Holding {
+/**
+ * Un'asset class personalizzata (gestita nelle Impostazioni), es. "ETF", "Orologi", "Oro".
+ * Il conto bancario NON è un'asset class: è sempre presente.
+ */
+export interface AssetClass {
   id: string
-  name: string // es. "VWCE"
-  archived: boolean // true = venduto: non compare più nel form, ma resta nello storico
-}
-
-/** Un orologio (anagrafica gestita nelle Impostazioni). */
-export interface Watch {
-  id: string
-  name: string // es. "Omega Seamaster"
-  archived: boolean
+  name: string
+  /**
+   * Come si inserisce il valore nel form:
+   * - 'value'    → un importo in euro
+   * - 'quantity' → quantità × prezzo unitario (es. grammi × €/g)
+   */
+  kind: 'value' | 'quantity'
+  unit?: string // unità della quantità, es. "g" (solo per kind 'quantity')
+  investment: boolean // true = conta nel "versato vs valore" e nel guadagno ETF
+  stable: boolean // true = cambia di rado: nel form la sezione parte chiusa
+  archived: boolean // true = venduta: sparisce dal form ma resta nello storico
+  order: number // posizione nell'elenco (form, grafici)
 }
 
 /**
- * Una riga "nome + valore" dentro uno snapshot.
- * Copiamo anche il nome: così lo storico resta leggibile
- * anche se in futuro rinomini o archivi il titolo/orologio.
+ * Il valore di un'asset class in uno snapshot.
+ * Copiamo anche il nome: così lo storico resta leggibile anche se in futuro
+ * rinomini o archivi l'asset class.
  */
-export interface ValueLine {
-  id: string
+export interface AssetLine {
+  classId: string
   name: string
-  value: number
+  value: number // valore in euro (per 'quantity' = quantità × prezzo, calcolato al salvataggio)
+  quantity?: number // solo per 'quantity'
+  price?: number // solo per 'quantity': prezzo unitario
 }
-
-/** Id speciale usato quando il portafoglio non è diviso per titolo. */
-export const TOTAL_LINE_ID = 'totale'
 
 /**
  * Lo snapshot di un mese (il mese appena chiuso).
@@ -40,18 +45,15 @@ export interface Snapshot {
   month: MonthKey
 
   // --- Attivi ---
-  bank: number // saldo conto bancario
-  securities: ValueLine[] // valore titoli (una riga per titolo, oppure una sola riga "totale")
-  watches: ValueLine[] // valore stimato di ogni orologio
-  goldGrams: number // grammi d'oro posseduti
-  goldPricePerGram: number // prezzo €/grammo (il valore dell'oro si calcola, non si salva)
+  bank: number // saldo conto bancario (prima dell'addebito Amex)
+  assets: AssetLine[] // una riga per asset class
 
   // --- Debiti ---
-  amex: number // saldo da pagare della carta Amex
+  amex: number // importo Amex addebitato il giorno in cui compili
 
   // --- Flussi del mese ---
   salary: number // stipendio ricevuto
-  invested: number // importo investito in ETF nel mese
+  invested: number // importo investito nel mese
 
   note?: string
   updatedAt: number // data dell'ultima modifica (millisecondi)
@@ -67,3 +69,34 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = { id: 'main', initialInvested: 0 }
+
+// ---------------------------------------------------------------------------
+// Formato VECCHIO (versione 1), usato solo per convertire dati e backup esistenti
+// ---------------------------------------------------------------------------
+
+export interface LegacyValueLine {
+  id: string
+  name: string
+  value: number
+}
+
+export interface LegacySnapshot {
+  month: MonthKey
+  bank: number
+  securities: LegacyValueLine[]
+  watches: LegacyValueLine[]
+  goldGrams: number
+  goldPricePerGram: number
+  amex: number
+  salary: number
+  invested: number
+  note?: string
+  updatedAt: number
+}
+
+/** Titolo/ETF o orologio del vecchio formato. */
+export interface LegacyItem {
+  id: string
+  name: string
+  archived: boolean
+}

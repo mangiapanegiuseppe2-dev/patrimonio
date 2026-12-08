@@ -651,3 +651,16 @@ button.danger {
   align-items: center;
   gap: 12px;
 }
+
+/* riquadro informativo (es. "inserisci i valori del 1° dicembre") */
+.info {
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}

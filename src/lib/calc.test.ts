@@ -7,7 +7,7 @@ import {
   cumulativeInvested, etfPerformance, goldValue, missingMonths, netWorth, savingsRate,
 } from './calc'
 import { formatEuro, formatEuroSigned, formatPercent, parseNumber } from './format'
-import { addMonths, monthLabel, monthToFill } from './months'
+import { addMonths, monthLabel, monthToFill, snapshotDayLabel } from './months'
 
 /** Crea uno snapshot di prova: parte da valori base e sovrascrive quelli indicati. */
 function snap(month: string, over: Partial<Snapshot> = {}): Snapshot {
@@ -57,6 +57,8 @@ describe('mesi', () => {
     expect(addMonths('2026-01', -1)).toBe('2025-12')
     expect(addMonths('2026-12', 1)).toBe('2027-01')
     expect(monthLabel('2026-11')).toBe('Novembre 2026')
+    expect(snapshotDayLabel('2026-12')).toBe('1° gennaio 2027')
+    expect(snapshotDayLabel('2026-11', false)).toBe('1° dicembre')
   })
 })
 

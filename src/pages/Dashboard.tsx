@@ -13,7 +13,7 @@ import {
   netWorth, totalAssets, totalLiabilities, type Change,
 } from '../lib/calc'
 import { formatEuro, formatEuroSigned, formatPercent, formatPercentSigned } from '../lib/format'
-import { monthLabel, monthName } from '../lib/months'
+import { monthLabel, monthName, snapshotDayLabel } from '../lib/months'
 
 export default function Dashboard() {
   const snapshots = useSnapshots()
@@ -59,7 +59,7 @@ export default function Dashboard() {
 
       {/* --- Numero principale --- */}
       <section className="card hero">
-        <div className="muted small">Patrimonio netto · {monthLabel(month)}</div>
+        <div className="muted small">Patrimonio netto · {monthLabel(month)} · al {snapshotDayLabel(month, false)}</div>
         <div className="hero-value">{formatEuro(netWorth(latest))}</div>
         <div className="deltas">
           <Delta label={fromPrev ? `vs ${monthName(fromPrev.fromMonth)}` : 'vs mese prima'} change={fromPrev} />

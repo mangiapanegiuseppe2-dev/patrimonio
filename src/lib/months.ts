@@ -55,3 +55,14 @@ export function monthShortLabel(key: MonthKey): string {
 export function monthName(key: MonthKey): string {
   return MONTH_NAMES[parseMonthKey(key).month - 1]
 }
+
+/**
+ * Giorno in cui si compila lo snapshot: il 1° del mese DOPO.
+ * "2026-11" → "1° dicembre 2026"  (con withYear=false → "1° dicembre")
+ */
+export function snapshotDayLabel(key: MonthKey, withYear = true): string {
+  const next = addMonths(key, 1)
+  const { year } = parseMonthKey(next)
+  const name = monthName(next).toLowerCase()
+  return withYear ? `1° ${name} ${year}` : `1° ${name}`
+}

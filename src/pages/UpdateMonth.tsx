@@ -13,8 +13,8 @@ import { db } from '../db/db'
 import { TOTAL_LINE_ID, type Holding, type MonthKey, type Snapshot, type ValueLine, type Watch } from '../db/types'
 import { useHoldings, useSnapshots, useWatches } from '../hooks/useData'
 import { goldValue, netWorth, previousSnapshot, sumLines, totalAssets, totalLiabilities } from '../lib/calc'
-import { formatEuro, formatEuroSigned, parseNumber, round2, toInputString } from '../lib/format'
-import { monthLabel, monthOf, monthToFill } from '../lib/months'
+import { formatEuro, formatEuroSigned, parseNumber, toInputString } from '../lib/format'
+import { monthLabel, monthOf, monthToFill, snapshotDayLabel } from '../lib/months'
 
 // ---------------------------------------------------------------------------
 // Stato del form: tutti i valori sono TESTO (quello che scrivi), non numeri
@@ -39,8 +39,10 @@ interface FormState {
 }
 
 /** Testo → numero. Campo vuoto = 0. (I campi non validi bloccano il salvataggio, vedi hasErrors) */
+// Arrotonda a 4 decimali (non 2): il prezzo dell'oro può averne di più (es. 109,4675 €/g)
+// e arrotondarlo cambierebbe di qualche centesimo il valore dell'oro.
 function num(text: string): number {
-  return round2(parseNumber(text) ?? 0)
+  return Math.round((parseNumber(text) ?? 0) * 10_000) / 10_000
 }
 
 /**
@@ -221,6 +223,11 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
             onChange={(e) => e.target.value && navigate(`/aggiorna/${e.target.value}`, { replace: true })}
           />
         </div>
+        {/* promemoria: si compila il 1° del mese, ma i dati valgono per il mese prima */}
+        <p className="info small">
+          Inserisci i valori del <strong>{snapshotDayLabel(month)}</strong>: lo snapshot vale
+          per <strong>{monthLabel(month)}</strong>, il mese appena chiuso.
+        </p>
         <p className="muted small" style={{ margin: 0 }}>
           {existing
             ? `${monthLabel(month)} è già salvato: stai modificando i suoi valori.`
@@ -315,7 +322,8 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
       <div className="save-bar">
         <div className="save-summary">
           <div className="muted small">
-            Attivi {formatEuro(totalAssets(draft), 0)} · Debiti {formatEuro(totalLiabilities(draft), 0)}
+            <span className="nowrap">Attivi {formatEuro(totalAssets(draft), 0)}</span> ·{' '}
+            <span className="nowrap">Debiti {formatEuro(totalLiabilities(draft), 0)}</span>
           </div>
           <div className="num">
             <strong>{formatEuro(netWorth(draft))}</strong>

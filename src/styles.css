@@ -680,3 +680,21 @@ button.danger {
 .nowrap {
   white-space: nowrap;
 }
+
+/* --- Campo "Mese" (input type=month) ---
+   Su iPhone Safari i campi data/mese hanno una larghezza minima propria e
+   ignorano width: 100%, quindi sbordano dalla card. Queste regole li "normalizzano". */
+input[type='month'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 46px; /* senza aspetto nativo l'altezza va fissata a mano */
+  text-align: left;
+}
+/* il testo interno ("novembre 2026") a sinistra, come gli altri campi */
+input[type='month']::-webkit-date-and-time-value {
+  text-align: left;
+}

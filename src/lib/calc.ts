@@ -54,13 +54,17 @@ export interface AllocationSlice {
   key: 'cash' | 'securities' | 'watches' | 'gold'
   label: string
   value: number
-  share: number // quota sul totale degli attivi (0-1)
+  share: number // quota sul totale (0-1)
 }
 
-/** Allocazione degli attivi: liquidità / ETF / orologi / oro. */
+/**
+ * Allocazione del patrimonio: liquidità / ETF / orologi / oro.
+ * La liquidità è GIÀ AL NETTO dell'Amex (conto − addebito), quindi le fette
+ * sommano al patrimonio netto.
+ */
 export function allocation(s: Snapshot): AllocationSlice[] {
   const parts = [
-    { key: 'cash' as const, label: 'Liquidità', value: s.bank },
+    { key: 'cash' as const, label: 'Liquidità', value: round2(s.bank - s.amex) },
     { key: 'securities' as const, label: 'ETF e titoli', value: securitiesValue(s) },
     { key: 'watches' as const, label: 'Orologi', value: watchesValue(s) },
     { key: 'gold' as const, label: 'Oro', value: goldValue(s) },

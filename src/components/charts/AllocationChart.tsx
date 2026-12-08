@@ -1,5 +1,5 @@
-// Grafico 2: allocazione attuale (liquidità / ETF / orologi / oro).
-// Torta "a ciambella" con il totale degli attivi al centro,
+// Grafico 2: allocazione attuale (liquidità al netto dell'Amex / ETF / orologi / oro).
+// Torta "a ciambella" con il patrimonio netto al centro,
 // più un elenco con valori e % (così i numeri sono sempre scritti, non serve stimare le fette).
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { Snapshot } from '../../db/types'
@@ -16,7 +16,7 @@ export default function AllocationChart({ snapshot }: { snapshot: Snapshot }) {
   const pieData = slices.filter((s) => s.value > 0)
 
   return (
-    <ChartCard title="Allocazione attuale" subtitle="Quota di ogni voce sugli attivi">
+    <ChartCard title="Allocazione attuale" subtitle="Quota di ogni voce sul patrimonio · liquidità al netto dell'Amex">
       <div className="alloc-pie">
         <ResponsiveContainer width="100%" height={220}>
           <PieChart>
@@ -39,9 +39,9 @@ export default function AllocationChart({ snapshot }: { snapshot: Snapshot }) {
             <Tooltip content={<PieTooltip total={total} />} />
           </PieChart>
         </ResponsiveContainer>
-        {/* totale al centro della ciambella */}
+        {/* totale al centro della ciambella (= patrimonio netto) */}
         <div className="alloc-center">
-          <div className="muted small">Attivi</div>
+          <div className="muted small">Netto</div>
           <strong>{formatEuroCompact(total)}</strong>
         </div>
       </div>

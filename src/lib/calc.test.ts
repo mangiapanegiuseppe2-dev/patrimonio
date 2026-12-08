@@ -72,6 +72,10 @@ describe('calcoli su uno snapshot', () => {
     expect(savingsRate(snap('2026-01'))).toBe(0.2)
     expect(savingsRate(snap('2026-01', { salary: 0 }))).toBeNull()
   })
+  it('allocazione: la liquidità è al netto dell\'Amex', () => {
+    const cash = allocation(snap('2026-01')).find((s) => s.key === 'cash')!
+    expect(cash.value).toBe(9000) // 10.000 conto − 1.000 Amex
+  })
   it('allocazione: le quote sommano a 1', () => {
     const total = allocation(snap('2026-01')).reduce((t, s) => t + s.share, 0)
     expect(total).toBeCloseTo(1)

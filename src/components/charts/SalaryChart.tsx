@@ -8,7 +8,7 @@ import {
 import type { MonthRow } from '../../lib/calc'
 import { formatEuroCompact, formatPercent } from '../../lib/format'
 import { monthShortLabel } from '../../lib/months'
-import { axisProps, CHART_HEIGHT, ChartCard, ChartTooltip, NotEnoughData, useChartColors, yScale } from './common'
+import { axisProps, CHART_HEIGHT, ChartCard, ChartTooltip, NotEnoughData, percentTick, useChartColors, yScale } from './common'
 
 export default function SalaryChart({ rows }: { rows: MonthRow[] }) {
   const c = useChartColors()
@@ -46,7 +46,7 @@ export default function SalaryChart({ rows }: { rows: MonthRow[] }) {
             <LineChart data={rateRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid stroke={c.grid} vertical={false} />
               <XAxis dataKey="month" tickFormatter={monthShortLabel} minTickGap={16} {...axisProps(c)} />
-              <YAxis tickFormatter={(v: number) => formatPercent(v, 0)} width={58}
+              <YAxis tickFormatter={percentTick} width={58}
                 {...yScale(rateRows.map((r) => r.rate ?? 0), true)}
                 axisLine={false} {...axisProps(c)} />
               <Tooltip content={<ChartTooltip format={(v) => formatPercent(v)} />}

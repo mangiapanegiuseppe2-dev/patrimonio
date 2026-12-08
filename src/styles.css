@@ -23,6 +23,7 @@
   --series-2: #eb6834; /* arancio */
   --series-3: #1baf7a; /* verde acqua */
   --series-4: #eda100; /* giallo */
+  --series-neg: #e34948; /* rosso: valori negativi (es. mese in calo) */
   --grid: #e8e9ec; /* linee della griglia */
 
   --radius: 14px;
@@ -50,6 +51,7 @@
     --series-2: #d95926;
     --series-3: #199e70;
     --series-4: #c98500;
+    --series-neg: #e66767;
     --grid: #2c3039;
     color-scheme: dark;
   }
@@ -72,6 +74,7 @@
   --series-2: #d95926;
   --series-3: #199e70;
   --series-4: #c98500;
+  --series-neg: #e66767;
   --grid: #2c3039;
   color-scheme: dark;
 }
@@ -503,6 +506,10 @@ button.danger {
 }
 .chart-card .recharts-wrapper {
   margin-left: -8px; /* recupera lo spazio a sinistra dell'asse */
+}
+/* la torta non ha assi: niente spostamento, così la scritta al centro è centrata */
+.chart-card .alloc-pie .recharts-wrapper {
+  margin-left: 0;
 }
 /* togliamo il riquadro di focus che Recharts mostra quando tocchi il grafico */
 .chart-card .recharts-wrapper *:focus {

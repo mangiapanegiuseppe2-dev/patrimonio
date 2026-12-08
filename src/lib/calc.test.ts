@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Snapshot } from '../db/types'
 import {
-  allocation, buildSeries, changeFromPrevious, changeYearToDate,
+  allocation, averageAmex, averageMonthlyGrowth, buildSeries, monthlyGrowth, changeFromPrevious, changeYearToDate,
   cumulativeInvested, etfPerformance, goldValue, missingMonths, netWorth, savingsRate,
 } from './calc'
 import { formatEuro, formatEuroSigned, formatPercent, parseNumber } from './format'
@@ -123,5 +123,20 @@ describe('calcoli sullo storico', () => {
     const rows = buildSeries([...history].reverse(), 15000)
     expect(rows.map((r) => r.month)).toEqual(['2025-12', '2026-01', '2026-03'])
     expect(rows.map((r) => r.cumulativeInvested)).toEqual([15500, 16000, 16500])
+  })
+
+  it('crescita mese su mese e media composta', () => {
+    const rows = buildSeries(history, 0) // netto: 34.000 → 35.000 → 37.000
+    const g = monthlyGrowth(rows)
+    expect(g.map((r) => r.month)).toEqual(['2026-01', '2026-03'])
+    expect(g[0].pct).toBeCloseTo(1000 / 34000)
+    // tasso costante che in 2 passi porta da 34.000 a 37.000
+    expect(averageMonthlyGrowth(rows)).toBeCloseTo(Math.sqrt(37000 / 34000) - 1)
+  })
+
+  it('media Amex solo sui mesi con addebito', () => {
+    const rows = buildSeries([snap('2026-01', { amex: 0 }), snap('2026-02', { amex: 600 }), snap('2026-03', { amex: 1000 })], 0)
+    expect(averageAmex(rows)).toBe(800)
+    expect(averageAmex(buildSeries([snap('2026-01', { amex: 0 })], 0))).toBeNull()
   })
 })

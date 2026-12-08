@@ -226,3 +226,37 @@ export function buildSeries(snapshots: Snapshot[], initialInvested: number): Mon
     }
   })
 }
+
+// ---------------------------------------------------------------------------
+// Crescita mese su mese e medie
+// ---------------------------------------------------------------------------
+
+/** Variazione % del patrimonio netto di ogni mese rispetto al mese salvato prima. */
+export function monthlyGrowth(rows: MonthRow[]): { month: MonthKey; pct: number }[] {
+  const out: { month: MonthKey; pct: number }[] = []
+  for (let i = 1; i < rows.length; i++) {
+    const prev = rows[i - 1].netWorth
+    if (prev !== 0) out.push({ month: rows[i].month, pct: (rows[i].netWorth - prev) / Math.abs(prev) })
+  }
+  return out
+}
+
+/**
+ * Crescita media mensile "composta" tra il primo e l'ultimo mese indicati:
+ * il tasso costante che, ripetuto ogni mese, porta dal primo valore all'ultimo.
+ * (Più corretto della media semplice delle %: un +10% e un −10% non si annullano.)
+ */
+export function averageMonthlyGrowth(rows: MonthRow[]): number | null {
+  if (rows.length < 2) return null
+  const first = rows[0].netWorth
+  const last = rows[rows.length - 1].netWorth
+  if (first <= 0 || last <= 0) return null
+  return (last / first) ** (1 / (rows.length - 1)) - 1
+}
+
+/** Addebito Amex medio, calcolato solo sui mesi in cui c'è un addebito (> 0). */
+export function averageAmex(rows: MonthRow[]): number | null {
+  const withAmex = rows.filter((r) => r.amex > 0)
+  if (withAmex.length === 0) return null
+  return round2(withAmex.reduce((t, r) => t + r.amex, 0) / withAmex.length)
+}

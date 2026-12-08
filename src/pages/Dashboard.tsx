@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import AllocationChart from '../components/charts/AllocationChart'
 import AmexChart from '../components/charts/AmexChart'
 import EtfChart from '../components/charts/EtfChart'
+import GrowthChart from '../components/charts/GrowthChart'
 import NetWorthChart from '../components/charts/NetWorthChart'
 import SalaryChart from '../components/charts/SalaryChart'
 import UpdateBanner from '../components/UpdateBanner'
@@ -94,6 +95,7 @@ export default function Dashboard() {
 
       {/* --- Grafici --- */}
       <NetWorthChart rows={rows} />
+      <GrowthChart rows={rows} />
       <AllocationChart snapshot={latest} />
       <EtfChart rows={rows} />
       <SalaryChart rows={rows} />

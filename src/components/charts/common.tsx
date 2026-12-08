@@ -1,6 +1,6 @@
 // Pezzi in comune tra i grafici: colori, card con titolo e legenda, tooltip.
 import { useEffect, useState, type ReactNode } from 'react'
-import { formatEuro } from '../../lib/format'
+import { formatEuro, formatPercent } from '../../lib/format'
 import { monthLabel } from '../../lib/months'
 
 // ---------------------------------------------------------------------------
@@ -13,6 +13,7 @@ export interface ChartColors {
   series2: string // arancio
   series3: string // verde acqua
   series4: string // giallo
+  negativeBar: string // rosso, per le barre negative
   grid: string
   axis: string // testo degli assi
   surface: string // sfondo della card (per gli "anelli" attorno ai punti)
@@ -26,6 +27,7 @@ function readColors(): ChartColors {
     series2: v('--series-2'),
     series3: v('--series-3'),
     series4: v('--series-4'),
+    negativeBar: v('--series-neg'),
     grid: v('--grid'),
     axis: v('--text-muted'),
     surface: v('--surface'),
@@ -83,6 +85,12 @@ export function niceTicks(values: number[], fromZero = false, count = 4): number
     if (t >= max) break
   }
   return ticks
+}
+
+/** Etichetta % per l'asse: 0,05 → "5%", 0,025 → "2,5%" (decimale solo se serve). */
+export function percentTick(v: number): string {
+  const pct = Math.round(v * 1000) / 10 // es. 2.5
+  return formatPercent(v, Number.isInteger(pct) ? 0 : 1)
 }
 
 /** Proprietà dell'asse Y già pronte a partire dai valori. */

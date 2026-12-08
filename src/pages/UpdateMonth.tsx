@@ -233,7 +233,8 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
       {/* --- Attivi --- */}
       <section className="card">
         <h2>Conto bancario</h2>
-        <MoneyInput label="Saldo" value={form.bank} onChange={(v) => set('bank', v)} />
+        <MoneyInput label="Saldo" value={form.bank} onChange={(v) => set('bank', v)}
+          hint="Prima dell'addebito Amex (se è già passato, riaggiungilo al saldo)" />
       </section>
 
       <section className="card">
@@ -292,8 +293,8 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
       {/* --- Debiti --- */}
       <section className="card">
         <h2>Carta Amex</h2>
-        <MoneyInput label="Saldo da pagare" value={form.amex} onChange={(v) => set('amex', v)}
-          hint="Si sottrae dal patrimonio" />
+        <MoneyInput label="Importo addebitato" value={form.amex} onChange={(v) => set('amex', v)}
+          hint="Quello che ti scalano oggi. Si sottrae dal patrimonio" />
       </section>
 
       {/* --- Flussi del mese --- */}

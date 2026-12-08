@@ -556,13 +556,22 @@ button.danger {
 }
 
 /* --- Allocazione --- */
-.alloc-bar {
+/* contenitore della ciambella: il totale viene posizionato al centro, sopra il grafico */
+.alloc-pie {
+  position: relative;
+  margin: 4px 0 8px;
+}
+.alloc-center {
+  position: absolute;
+  inset: 0;
   display: flex;
-  gap: 2px; /* sottile spazio tra i segmenti */
-  height: 14px;
-  border-radius: 7px;
-  overflow: hidden;
-  margin: 8px 0 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none; /* i tocchi passano al grafico sotto */
+}
+.alloc-center strong {
+  font-size: 1.3rem;
 }
 .alloc-row {
   display: grid;

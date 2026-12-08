@@ -1,24 +1,49 @@
 // Grafico 2: allocazione attuale (liquidità / ETF / orologi / oro).
-// Invece di una torta usiamo UNA barra divisa in segmenti + un elenco con valori e %:
-// sul telefono si legge meglio e i numeri sono sempre scritti (non serve indovinare le fette).
+// Torta "a ciambella" con il totale degli attivi al centro,
+// più un elenco con valori e % (così i numeri sono sempre scritti, non serve stimare le fette).
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { Snapshot } from '../../db/types'
 import { allocation } from '../../lib/calc'
-import { formatEuro, formatPercent } from '../../lib/format'
+import { formatEuro, formatEuroCompact, formatPercent } from '../../lib/format'
 import { ChartCard, useChartColors } from './common'
 
 export default function AllocationChart({ snapshot }: { snapshot: Snapshot }) {
   const c = useChartColors()
   const colors = { cash: c.series1, securities: c.series2, watches: c.series3, gold: c.series4 }
   const slices = allocation(snapshot)
+  const total = slices.reduce((t, s) => t + Math.max(s.value, 0), 0)
+  // la torta mostra solo le voci con un valore positivo
+  const pieData = slices.filter((s) => s.value > 0)
 
   return (
     <ChartCard title="Allocazione attuale" subtitle="Quota di ogni voce sugli attivi">
-      {/* barra divisa in segmenti, larghi in proporzione alla quota */}
-      <div className="alloc-bar" role="img" aria-label="Allocazione degli attivi">
-        {slices.filter((s) => s.share > 0).map((s) => (
-          <div key={s.key} style={{ flexGrow: s.share, background: colors[s.key] }}
-            title={`${s.label}: ${formatPercent(s.share)}`} />
-        ))}
+      <div className="alloc-pie">
+        <ResponsiveContainer width="100%" height={220}>
+          <PieChart>
+            <Pie
+              data={pieData}
+              dataKey="value"
+              nameKey="label"
+              innerRadius="62%" // il "buco" della ciambella
+              outerRadius="95%"
+              startAngle={90} // parte da ore 12...
+              endAngle={-270} // ...e gira in senso orario
+              stroke={c.surface} // sottile bordo del colore di sfondo: separa le fette
+              strokeWidth={2}
+              isAnimationActive={false}
+            >
+              {pieData.map((s) => (
+                <Cell key={s.key} fill={colors[s.key]} />
+              ))}
+            </Pie>
+            <Tooltip content={<PieTooltip total={total} />} />
+          </PieChart>
+        </ResponsiveContainer>
+        {/* totale al centro della ciambella */}
+        <div className="alloc-center">
+          <div className="muted small">Attivi</div>
+          <strong>{formatEuroCompact(total)}</strong>
+        </div>
       </div>
 
       {/* elenco: colore · voce · valore · % */}
@@ -33,5 +58,26 @@ export default function AllocationChart({ snapshot }: { snapshot: Snapshot }) {
         ))}
       </div>
     </ChartCard>
+  )
+}
+
+/** Riquadro che appare toccando una fetta: voce, valore e %. */
+function PieTooltip({ active, payload, total }: {
+  active?: boolean
+  payload?: { name?: string; value?: number; payload?: { fill?: string } }[]
+  total: number
+}) {
+  if (!active || !payload?.length) return null
+  const p = payload[0]
+  const value = Number(p.value ?? 0)
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-row">
+        <i style={{ background: p.payload?.fill }} />
+        <span>{p.name}</span>
+      </div>
+      <strong className="num">{formatEuro(value)}</strong>
+      <span className="muted"> · {formatPercent(total > 0 ? value / total : 0)}</span>
+    </div>
   )
 }

@@ -114,7 +114,8 @@ function Details({ snap, classes, onDelete }: { snap: Snapshot; classes: AssetCl
   const rows: [string, string][] = [
     ['Conto bancario', formatEuro(snap.bank)],
     ...lines.map((l): [string, string] => [lineLabel(l), formatEuro(l.value)]),
-    ['Carta Amex', formatEuro(-snap.amex)],
+    // Amex: solo se in quel mese c'era un addebito
+    ...(snap.amex ? [['Carta Amex', formatEuro(-snap.amex)] as [string, string]] : []),
     ['Stipendio', formatEuro(snap.salary)],
     ['Investito in ETF', formatEuro(snap.invested)],
     ['Tasso di risparmio', rate === null ? '—' : formatPercent(rate)],

@@ -4,7 +4,7 @@ import AssetClassManager from '../components/AssetClassManager'
 import MoneyInput from '../components/MoneyInput'
 import { exportBackup, parseBackup, restoreBackup } from '../db/backup'
 import { isDemoMode, saveSettings, setDemoMode } from '../db/db'
-import type { Settings as SettingsType } from '../db/types'
+import { amexOn, type Settings as SettingsType } from '../db/types'
 import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
 import { parseNumber, toInputString } from '../lib/format'
 import { disableLock, enableLock, isLockEnabled, isLockSupported } from '../lib/lock'
@@ -29,6 +29,7 @@ export default function Settings() {
       <InitialInvested settings={settings} />
 
       <AssetClassManager classes={classes} snapshots={snapshots} />
+      <AmexSection settings={settings} />
 
       <LockSection />
       <BackupSection settings={settings} />
@@ -57,6 +58,32 @@ function InitialInvested({ settings }: { settings: SettingsType }) {
       <h2>Versato iniziale</h2>
       <MoneyInput label="Capitale investito in ETF prima di usare l'app" value={text} onChange={change}
         hint="Serve a calcolare correttamente il guadagno ETF. Si salva da solo." />
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+/** Campo "Carta Amex": si può rimuovere (sparisce da form e grafico) e rimettere. */
+function AmexSection({ settings }: { settings: SettingsType }) {
+  const on = amexOn(settings)
+  return (
+    <section className="card">
+      <h2>Debiti</h2>
+      <div className="item-row">
+        <span>
+          Carta Amex
+          <span className="muted small"> · {on ? 'si sottrae dal patrimonio' : 'rimossa'}</span>
+        </span>
+        <button className={on ? 'danger' : ''} onClick={() => saveSettings({ amexEnabled: !on })}>
+          {on ? 'Rimuovi' : 'Ripristina'}
+        </button>
+      </div>
+      <p className="muted small" style={{ marginBottom: 0 }}>
+        {on
+          ? 'Se la rimuovi sparisce dal form e dalla dashboard. Gli addebiti già salvati restano nello storico.'
+          : 'Il campo non compare più nel form. Gli addebiti già salvati restano nello storico.'}
+      </p>
     </section>
   )
 }

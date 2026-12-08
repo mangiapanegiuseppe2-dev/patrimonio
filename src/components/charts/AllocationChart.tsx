@@ -23,7 +23,8 @@ export default function AllocationChart({ snapshot, classes }: { snapshot: Snaps
   const pieData = slices.filter((s) => s.value > 0)
 
   return (
-    <ChartCard title="Allocazione attuale" subtitle="Quota di ogni voce sul patrimonio · liquidità al netto dell'Amex">
+    <ChartCard title="Allocazione attuale"
+      subtitle={'Quota di ogni voce sul patrimonio' + (snapshot.amex ? " · liquidità al netto dell'Amex" : '')}>
       <div className="alloc-pie">
         <ResponsiveContainer width="100%" height={220}>
           <PieChart>

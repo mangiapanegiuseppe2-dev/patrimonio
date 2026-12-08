@@ -8,6 +8,7 @@ import GrowthChart from '../components/charts/GrowthChart'
 import NetWorthChart from '../components/charts/NetWorthChart'
 import SalaryChart from '../components/charts/SalaryChart'
 import UpdateBanner from '../components/UpdateBanner'
+import { amexOn } from '../db/types'
 import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
 import {
   buildSeries, changeFromPrevious, changeYearToDate, etfPerformance, investmentIds, latestSnapshot,
@@ -101,7 +102,7 @@ export default function Dashboard() {
       <AllocationChart snapshot={latest} classes={classes} />
       <EtfChart rows={rows} />
       <SalaryChart rows={rows} />
-      <AmexChart rows={rows} />
+      {amexOn(settings) && <AmexChart rows={rows} />}
     </main>
   )
 }

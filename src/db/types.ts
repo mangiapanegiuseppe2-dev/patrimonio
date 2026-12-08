@@ -66,9 +66,14 @@ export interface Settings {
   initialInvested: number
   /** Data dell'ultimo export del backup (per ricordarti di farlo). */
   lastBackupAt?: number
+  /** Campo "Carta Amex" attivo? (assente = sì). Se lo rimuovi, sparisce da form e grafici. */
+  amexEnabled?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = { id: 'main', initialInvested: 0 }
+
+/** true se il campo Amex è attivo nelle impostazioni. */
+export const amexOn = (s: Settings) => s.amexEnabled !== false
 
 // ---------------------------------------------------------------------------
 // Formato VECCHIO (versione 1), usato solo per convertire dati e backup esistenti

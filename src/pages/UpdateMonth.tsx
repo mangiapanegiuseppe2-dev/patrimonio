@@ -10,8 +10,8 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import MoneyInput from '../components/MoneyInput'
 import { db } from '../db/db'
-import type { AssetClass, AssetLine, MonthKey, Snapshot } from '../db/types'
-import { useAssetClasses, useSnapshots } from '../hooks/useData'
+import { amexOn, type AssetClass, type AssetLine, type MonthKey, type Snapshot } from '../db/types'
+import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
 import { netWorth, previousSnapshot, totalAssets, totalLiabilities } from '../lib/calc'
 import { formatEuro, formatEuroSigned, parseNumber, toInputString } from '../lib/format'
 import { monthLabel, monthOf, monthToFill, snapshotDayLabel } from '../lib/months'
@@ -70,6 +70,7 @@ function buildInitialForm(
   existing: Snapshot | undefined,
   previous: Snapshot | undefined,
   classes: AssetClass[],
+  showAmex: boolean,
 ): FormState {
   const source = existing ?? previous // da dove prendere i valori
   const isEdit = existing !== undefined
@@ -95,7 +96,8 @@ function buildInitialForm(
   return {
     bank: toInputString(source?.bank ?? 0, true),
     assets,
-    amex: toInputString(source?.amex ?? 0, true),
+    // Amex rimosso: niente addebito (in modifica teniamo quello salvato)
+    amex: toInputString(showAmex ? (source?.amex ?? 0) : (existing?.amex ?? 0), true),
     salary: toInputString(source?.salary ?? 0, true),
     invested: toInputString(source?.invested ?? 0, true),
     note: isEdit ? (existing.note ?? '') : '', // la nota non si copia dal mese prima
@@ -146,12 +148,15 @@ export default function UpdateMonth() {
 
   const snapshots = useSnapshots()
   const classes = useAssetClasses()
+  const settings = useSettings()
 
   // dati ancora in caricamento
-  if (!snapshots || !classes) return <main className="page" />
+  if (!snapshots || !classes || !settings) return <main className="page" />
 
   const existing = snapshots.find((s) => s.month === month)
   const previous = previousSnapshot(snapshots, month)
+  // campo Amex: se l'hai rimosso lo mostriamo solo modificando un mese che ha un addebito salvato
+  const showAmex = amexOn(settings) || (existing?.amex ?? 0) !== 0
 
   return (
     // key={month}: se cambi mese, il form riparte da zero con i nuovi valori
@@ -160,7 +165,8 @@ export default function UpdateMonth() {
       month={month}
       existing={existing}
       previous={previous}
-      initial={buildInitialForm(existing, previous, classes)}
+      showAmex={showAmex}
+      initial={buildInitialForm(existing, previous, classes, showAmex)}
     />
   )
 }
@@ -173,10 +179,11 @@ interface FormProps {
   month: MonthKey
   existing: Snapshot | undefined
   previous: Snapshot | undefined
+  showAmex: boolean
   initial: FormState
 }
 
-function MonthForm({ month, existing, previous, initial }: FormProps) {
+function MonthForm({ month, existing, previous, showAmex, initial }: FormProps) {
   const navigate = useNavigate()
   const [form, setForm] = useState<FormState>(initial)
   const [saving, setSaving] = useState(false)
@@ -245,7 +252,7 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
       <section className="card">
         <h2>Conto bancario</h2>
         <MoneyInput label="Saldo" value={form.bank} onChange={(v) => set('bank', v)}
-          hint="Prima dell'addebito Amex (se è già passato, riaggiungilo al saldo)" />
+          hint={showAmex ? "Prima dell'addebito Amex (se è già passato, riaggiungilo al saldo)" : undefined} />
       </section>
 
       {form.assets.map((a) => {
@@ -289,12 +296,14 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
         <p className="muted small">Puoi aggiungere ETF, oro, orologi… come asset class in Impostazioni.</p>
       )}
 
-      {/* --- Debiti --- */}
-      <section className="card">
-        <h2>Carta Amex</h2>
-        <MoneyInput label="Importo addebitato" value={form.amex} onChange={(v) => set('amex', v)}
-          hint="Quello che ti scalano oggi. Si sottrae dal patrimonio" />
-      </section>
+      {/* --- Debiti (rimovibile dalle Impostazioni) --- */}
+      {showAmex && (
+        <section className="card">
+          <h2>Carta Amex</h2>
+          <MoneyInput label="Importo addebitato" value={form.amex} onChange={(v) => set('amex', v)}
+            hint="Quello che ti scalano oggi. Si sottrae dal patrimonio" />
+        </section>
+      )}
 
       {/* --- Flussi del mese --- */}
       <section className="card">
@@ -314,8 +323,13 @@ function MonthForm({ month, existing, previous, initial }: FormProps) {
       <div className="save-bar">
         <div className="save-summary">
           <div className="muted small">
-            <span className="nowrap">Attivi {formatEuro(totalAssets(draft), 0)}</span> ·{' '}
-            <span className="nowrap">Debiti {formatEuro(totalLiabilities(draft), 0)}</span>
+            <span className="nowrap">Attivi {formatEuro(totalAssets(draft), 0)}</span>
+            {showAmex && (
+              <>
+                {' · '}
+                <span className="nowrap">Debiti {formatEuro(totalLiabilities(draft), 0)}</span>
+              </>
+            )}
           </div>
           <div className="num">
             <strong>{formatEuro(netWorth(draft))}</strong>

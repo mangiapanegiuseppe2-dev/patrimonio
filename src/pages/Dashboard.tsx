@@ -4,6 +4,7 @@
 import { Link } from 'react-router-dom'
 import AllocationChart from '../components/charts/AllocationChart'
 import Pill from '../components/Pill'
+import Brand from '../components/Brand'
 import UpdateBanner from '../components/UpdateBanner'
 import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
 import {
@@ -25,7 +26,7 @@ export default function Dashboard() {
   if (!latest) {
     return (
       <main className="page">
-        <h1>Patrimonio</h1>
+        <Brand />
         <UpdateBanner snapshots={snapshots} />
         <div className="card empty">
           <p>Ancora nessun mese salvato.</p>
@@ -56,6 +57,7 @@ export default function Dashboard() {
 
   return (
     <main className="page">
+      <Brand />
       <UpdateBanner snapshots={snapshots} />
 
       {/* --- Numero principale --- */}

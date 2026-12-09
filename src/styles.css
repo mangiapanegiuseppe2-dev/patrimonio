@@ -441,6 +441,24 @@ input[type='month']::-webkit-date-and-time-value {
 }
 
 /* --- Patrimonio (pagina iniziale) --- */
+/* intestazione: logo + "OwnWise" */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 var(--space-4);
+}
+.brand-logo {
+  flex-shrink: 0;
+}
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
 .hero {
   padding: var(--space-5) var(--space-4);
 }

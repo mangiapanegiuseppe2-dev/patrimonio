@@ -9,7 +9,7 @@ import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-600.css'
 import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-600.css'
-// Design system Ownwise (colori, font, testi) e poi lo stile delle schermate
+// Design system OwnWise (colori, font, testi) e poi lo stile delle schermate
 import './ownwise-theme.css'
 import './styles.css'
 import { requestPersistentStorage } from './db/db'

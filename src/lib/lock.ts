@@ -1,7 +1,7 @@
 // Blocco dell'app con Face ID / Touch ID / impronta, usando le PASSKEY (WebAuthn).
 //
 // Come funziona, in breve:
-// - "Attiva" crea una passkey sul telefono (iOS la salva nel Portachiavi come "Ownwise").
+// - "Attiva" crea una passkey sul telefono (iOS la salva nel Portachiavi come "OwnWise").
 // - "Sblocca" chiede al telefono di usare quella passkey: il telefono verifica il tuo volto
 //   (o il codice di sblocco) e solo se va bene risponde.
 // - Non c'è nessun server: ci basta sapere che il telefono ha verificato l'utente.
@@ -57,8 +57,8 @@ export async function enableLock(): Promise<void> {
   const cred = (await navigator.credentials.create({
     publicKey: {
       challenge: randomBytes(32), // valore casuale richiesto dal protocollo
-      rp: { name: 'Ownwise', id: location.hostname }, // "sito" a cui appartiene la passkey
-      user: { id: randomBytes(16), name: 'Ownwise', displayName: 'Ownwise' },
+      rp: { name: 'OwnWise', id: location.hostname }, // "sito" a cui appartiene la passkey
+      user: { id: randomBytes(16), name: 'OwnWise', displayName: 'OwnWise' },
       pubKeyCredParams: [
         { type: 'public-key', alg: -7 }, // ES256
         { type: 'public-key', alg: -257 }, // RS256

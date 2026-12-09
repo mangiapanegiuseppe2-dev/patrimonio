@@ -63,7 +63,7 @@ export default function LockGate({ children }: { children: ReactNode }) {
             <path d="M8 11V7a4 4 0 0 1 8 0v4" />
           </svg>
         </div>
-        <h1>Ownwise</h1>
+        <h1>OwnWise</h1>
         <p className="muted">App bloccata</p>
         <button className="primary" onClick={tryUnlock} disabled={busy}>
           Sblocca con Face ID

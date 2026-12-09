@@ -1,4 +1,4 @@
-// Tema dell'app (design system Ownwise): "notte" (scuro) o "avorio" (chiaro).
+// Tema dell'app (design system OwnWise): "notte" (scuro) o "avorio" (chiaro).
 // "auto" = nessun attributo su <html>: il CSS usa Notte, oppure Avorio se il telefono
 // è in modalità chiara (vedi ownwise-theme.css). "notte"/"avorio" lo forzano.
 // La scelta è salvata in localStorage (è una preferenza del dispositivo, non un dato).

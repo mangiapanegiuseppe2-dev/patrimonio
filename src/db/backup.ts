@@ -41,7 +41,7 @@ export async function exportBackup(): Promise<void> {
   const isPhone = window.matchMedia('(pointer: coarse)').matches
   if (isPhone && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Backup Ownwise' })
+      await navigator.share({ files: [file], title: 'Backup OwnWise' })
     } catch (err) {
       // l'utente ha chiuso il menu Condividi: non è un errore, ma non segniamo il backup come fatto
       if ((err as Error).name === 'AbortError') return

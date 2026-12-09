@@ -24,8 +24,8 @@ export default defineConfig({
 
       // "Manifest": descrive l'app al telefono (nome, icona, colori, schermo intero)
       manifest: {
-        name: 'Ownwise',
-        short_name: 'Ownwise',
+        name: 'OwnWise',
+        short_name: 'OwnWise',
         description: 'Il mio patrimonio netto, mese per mese',
         lang: 'it',
         start_url: './',

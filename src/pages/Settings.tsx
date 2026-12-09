@@ -12,8 +12,8 @@ import { getTheme, setTheme, type ThemeChoice } from '../lib/theme'
 
 const THEME_OPTIONS: { value: ThemeChoice; label: string }[] = [
   { value: 'auto', label: 'Automatico' },
-  { value: 'light', label: 'Chiaro' },
-  { value: 'dark', label: 'Scuro' },
+  { value: 'notte', label: 'Notte' },
+  { value: 'avorio', label: 'Avorio' },
 ]
 
 export default function Settings() {
@@ -73,13 +73,13 @@ function AmexSection({ settings }: { settings: SettingsType }) {
       <div className="item-row">
         <span>
           Carta Amex
-          <span className="muted small"> · {on ? 'si sottrae dal patrimonio' : 'rimossa'}</span>
+          <span className="text-caption subtle"> · {on ? 'si sottrae dal patrimonio' : 'rimossa'}</span>
         </span>
         <button className={on ? 'danger' : ''} onClick={() => saveSettings({ amexEnabled: !on })}>
           {on ? 'Rimuovi' : 'Ripristina'}
         </button>
       </div>
-      <p className="muted small" style={{ marginBottom: 0 }}>
+      <p className="text-caption subtle" style={{ marginBottom: 0 }}>
         {on
           ? 'Se la rimuovi sparisce dal form e dalla dashboard. Gli addebiti già salvati restano nello storico.'
           : 'Il campo non compare più nel form. Gli addebiti già salvati restano nello storico.'}
@@ -122,18 +122,18 @@ function LockSection() {
     <section className="card">
       <h2>Blocco con Face ID</h2>
       {supported === false ? (
-        <p className="muted small" style={{ marginBottom: 0 }}>
+        <p className="text-caption subtle" style={{ marginBottom: 0 }}>
           Non disponibile su questo dispositivo o browser. Su iPhone funziona con l\'app
           aperta dalla Home.
         </p>
       ) : (
         <>
-          <p className="muted small">
+          <p className="text-caption subtle">
             {enabled
               ? 'Attivo: all\'apertura (e dopo 1 minuto fuori dall\'app) serve Face ID o il codice del telefono.'
               : 'Chiede Face ID ogni volta che apri l\'app. iOS salverà una passkey "Patrimonio" nel Portachiavi.'}
           </p>
-          <button className={enabled ? '' : 'primary'} onClick={toggle} disabled={supported === null}>
+          <button onClick={toggle} disabled={supported === null}>
             {enabled ? 'Disattiva blocco' : 'Attiva blocco con Face ID'}
           </button>
           {message && <p className={'small ' + (message.error ? 'negative' : 'positive')}>{message.text}</p>}
@@ -185,7 +185,7 @@ function BackupSection({ settings }: { settings: SettingsType }) {
   return (
     <section className="card">
       <h2>Backup</h2>
-      <p className="muted small">
+      <p className="text-caption subtle">
         I dati sono salvati solo su questo dispositivo. Esporta un backup ogni tanto
         (es. una volta al mese) e salvalo in File, iCloud o Google Drive.
       </p>
@@ -225,8 +225,8 @@ function ThemeSection() {
           </button>
         ))}
       </div>
-      <p className="muted small" style={{ marginBottom: 0 }}>
-        "Automatico" segue la modalità chiara/scura del telefono.
+      <p className="text-caption subtle" style={{ marginBottom: 0 }}>
+        "Automatico" usa Notte, oppure Avorio se il telefono è in modalità chiara.
       </p>
     </section>
   )
@@ -239,13 +239,13 @@ function DemoSection() {
   return (
     <section className="card">
       <h2>Dati di esempio</h2>
-      <p className="muted small">
+      <p className="text-caption subtle">
         {demo
           ? 'Stai guardando dati inventati. Disattivando torni ai tuoi dati veri (che non sono stati toccati).'
           : 'Mostra 24 mesi di dati inventati per vedere subito i grafici. ' +
             'I tuoi dati veri restano al sicuro, in un archivio separato.'}
       </p>
-      <button className={demo ? '' : 'primary'} onClick={() => setDemoMode(!demo)}>
+      <button onClick={() => setDemoMode(!demo)}>
         {demo ? 'Disattiva dati di esempio' : 'Attiva dati di esempio'}
       </button>
     </section>
@@ -262,7 +262,7 @@ function StorageInfo() {
   }, [])
   if (persisted === null) return null
   return (
-    <p className="muted small center">
+    <p className="text-caption subtle center">
       Archiviazione persistente: {persisted ? 'attiva ✓' : 'non concessa (installa l\'app sulla Home)'}
     </p>
   )

@@ -22,7 +22,12 @@ export interface AssetClass {
   stable: boolean // true = cambia di rado: nel form la sezione parte chiusa
   archived: boolean // true = venduta: sparisce dal form ma resta nello storico
   order: number // posizione nell'elenco (form, grafici)
+  /** Colore nel grafico (categoria del design system). Se manca si sceglie in automatico. */
+  color?: ChartCategory
 }
+
+/** Categorie di colore del design system (variabili --chart-* in ownwise-theme.css). */
+export type ChartCategory = 'etf' | 'oro' | 'orologi' | 'previdenza' | 'altro'
 
 /**
  * Il valore di un'asset class in uno snapshot.

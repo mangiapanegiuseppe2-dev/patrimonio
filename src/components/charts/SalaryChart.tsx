@@ -22,8 +22,8 @@ export default function SalaryChart({ rows }: { rows: MonthRow[] }) {
       title="Stipendio vs investito"
       subtitle="Ultimi 12 mesi"
       legend={[
-        { label: 'Stipendio', color: c.series1 },
-        { label: 'Investito', color: c.series2 },
+        { label: 'Stipendio', color: c.cash },
+        { label: 'Investito', color: c.etf },
       ]}
     >
       {last12.length < 1 ? <NotEnoughData text="Nessun dato." /> : (
@@ -36,8 +36,8 @@ export default function SalaryChart({ rows }: { rows: MonthRow[] }) {
                 axisLine={false} {...axisProps(c)} />
               <Tooltip content={<ChartTooltip />} cursor={{ fill: c.grid, opacity: 0.5 }} />
               {/* radius: angoli arrotondati solo in alto; maxBarSize: barre mai troppo larghe */}
-              <Bar isAnimationActive={false} dataKey="salary" name="Stipendio" fill={c.series1} radius={[4, 4, 0, 0]} maxBarSize={24} />
-              <Bar isAnimationActive={false} dataKey="invested" name="Investito" fill={c.series2} radius={[4, 4, 0, 0]} maxBarSize={24} />
+              <Bar isAnimationActive={false} dataKey="salary" name="Stipendio" fill={c.cash} radius={[4, 4, 0, 0]} maxBarSize={24} />
+              <Bar isAnimationActive={false} dataKey="invested" name="Investito" fill={c.etf} radius={[4, 4, 0, 0]} maxBarSize={24} />
             </BarChart>
           </ResponsiveContainer>
 
@@ -51,8 +51,8 @@ export default function SalaryChart({ rows }: { rows: MonthRow[] }) {
                 axisLine={false} {...axisProps(c)} />
               <Tooltip content={<ChartTooltip format={(v) => formatPercent(v)} />}
                 cursor={{ stroke: c.axis, strokeWidth: 1 }} />
-              <Line isAnimationActive={false} type="monotone" dataKey="rate" name="Tasso di risparmio" stroke={c.series3}
-                strokeWidth={2} dot={{ r: 3, fill: c.series3, stroke: c.surface, strokeWidth: 2 }}
+              <Line isAnimationActive={false} type="monotone" dataKey="rate" name="Tasso di risparmio" stroke={c.gold}
+                strokeWidth={2} dot={{ r: 3, fill: c.gold, stroke: c.surface, strokeWidth: 2 }}
                 activeDot={{ r: 5, stroke: c.surface, strokeWidth: 2 }} connectNulls />
             </LineChart>
           </ResponsiveContainer>

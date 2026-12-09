@@ -7,7 +7,7 @@ import {
   allocation, averageAmex, averageMonthlyGrowth, buildSeries, monthlyGrowth, changeFromPrevious, changeYearToDate,
   cumulativeInvested, etfPerformance, missingMonths, netWorth, savingsRate,
 } from './calc'
-import { formatEuro, formatEuroSigned, formatPercent, parseNumber } from './format'
+import { formatEuro, formatEuroSigned, formatPercent, formatPercentSigned, parseNumber, toInputString } from './format'
 import { addMonths, monthLabel, monthToFill, snapshotDayLabel } from './months'
 
 /** Crea uno snapshot di prova: parte da valori base e sovrascrive quelli indicati. */
@@ -30,12 +30,16 @@ function snap(month: string, over: Partial<Snapshot> = {}): Snapshot {
 
 describe('formattazione italiana', () => {
   it('formatta gli euro con punto delle migliaia e virgola decimale', () => {
-    expect(formatEuro(1234.56)).toBe('€ 1.234,56')
-    expect(formatEuro(1234567.8)).toBe('€ 1.234.567,80')
-    expect(formatEuro(0)).toBe('€ 0,00')
-    expect(formatEuro(-50)).toBe('-€ 50,00')
-    expect(formatEuroSigned(1200)).toBe('+€ 1.200,00')
+    expect(formatEuro(184250)).toBe('€ 184.250')
+    expect(formatEuro(1234.56, 2)).toBe('€ 1.234,56')
+    expect(formatEuro(1234567.8, 2)).toBe('€ 1.234.567,80')
+    expect(formatEuro(0)).toBe('€ 0')
+    expect(formatEuro(-981)).toBe('\u2212€ 981') // meno tipografico
+    expect(formatEuroSigned(1475)).toBe('+€ 1.475')
+    expect(formatEuroSigned(0.2)).toBe('€ 0') // niente "+" se arrotondato è zero
     expect(formatPercent(0.1234)).toBe('12,3%')
+    expect(formatPercentSigned(0.019)).toBe('+1,9%')
+    expect(formatPercentSigned(-0.004)).toBe('\u22120,4%')
   })
 
   it('legge gli importi scritti in vari modi', () => {
@@ -47,6 +51,8 @@ describe('formattazione italiana', () => {
     expect(parseNumber('€ 2.500')).toBe(2500)
     expect(parseNumber('')).toBeNull()
     expect(parseNumber('abc')).toBeNull()
+    expect(parseNumber('\u2212200')).toBe(-200)
+    expect(toInputString(-1500)).toBe('-1.500') // nei campi resta il trattino
   })
 })
 

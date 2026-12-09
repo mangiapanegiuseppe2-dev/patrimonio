@@ -1,30 +1,32 @@
-// Grafico: allocazione attuale (liquidità al netto dell'Amex + una fetta per asset class).
-// Torta "a ciambella" con il patrimonio netto al centro,
-// più un elenco con valori e % (così i numeri sono sempre scritti, non serve stimare le fette).
+// Allocazione attuale: torta "a ciambella" con il patrimonio netto al centro,
+// più una legenda con valori e % (così i numeri sono sempre scritti, non serve stimare le fette).
+// Liquidità (al netto dell'Amex) + una fetta per asset class, ognuna col colore fisso
+// della sua categoria (--chart-* del design system).
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { AssetClass, Snapshot } from '../../db/types'
 import { allocation } from '../../lib/calc'
+import { categoryOf } from '../../lib/categories'
 import { formatEuro, formatEuroCompact, formatPercent } from '../../lib/format'
-import { ChartCard, useChartColors } from './common'
+import { useChartColors } from './common'
 
 export default function AllocationChart({ snapshot, classes }: { snapshot: Snapshot; classes: AssetClass[] }) {
   const c = useChartColors()
-  // Colore fisso per voce: liquidità = 1° colore, poi ogni asset class prende il colore
-  // della sua posizione nelle Impostazioni (così non cambia da un mese all'altro).
-  // Oltre l'ottavo colore: grigio.
-  const color = (key: string) => {
-    if (key === 'cash') return c.palette[0]
-    const i = classes.findIndex((x) => x.id === key)
-    return i >= 0 && i + 1 < c.palette.length ? c.palette[i + 1] : c.other
-  }
+  // colore della voce: liquidità oppure la categoria dell'asset class
+  const color = (key: string) =>
+    c.category[key === 'cash' ? 'liquidita' : categoryOf(classes.find((x) => x.id === key))]
+
   const slices = allocation(snapshot, classes)
   const total = slices.reduce((t, s) => t + Math.max(s.value, 0), 0)
   // la torta mostra solo le voci con un valore positivo
   const pieData = slices.filter((s) => s.value > 0)
 
   return (
-    <ChartCard title="Allocazione attuale"
-      subtitle={'Quota di ogni voce sul patrimonio' + (snapshot.amex ? " · liquidità al netto dell'Amex" : '')}>
+    <section className="card">
+      <h2>Allocazione</h2>
+      <div className="text-caption subtle">
+        Quota di ogni voce sul patrimonio{snapshot.amex ? " · liquidità al netto dell'Amex" : ''}
+      </div>
+
       <div className="alloc-pie">
         <ResponsiveContainer width="100%" height={220}>
           <PieChart>
@@ -32,11 +34,11 @@ export default function AllocationChart({ snapshot, classes }: { snapshot: Snaps
               data={pieData}
               dataKey="value"
               nameKey="label"
-              innerRadius="62%" // il "buco" della ciambella
+              innerRadius="64%" // il "buco" della ciambella
               outerRadius="95%"
               startAngle={90} // parte da ore 12...
               endAngle={-270} // ...e gira in senso orario
-              stroke={c.surface} // sottile bordo del colore di sfondo: separa le fette
+              stroke={c.surface} // sottile bordo del colore della card: separa le fette
               strokeWidth={2}
               isAnimationActive={false}
             >
@@ -49,23 +51,21 @@ export default function AllocationChart({ snapshot, classes }: { snapshot: Snaps
         </ResponsiveContainer>
         {/* totale al centro della ciambella (= patrimonio netto) */}
         <div className="alloc-center">
-          <div className="muted small">Netto</div>
-          <strong>{formatEuroCompact(total)}</strong>
+          <div className="text-label">Netto</div>
+          <div className="text-title num">{formatEuroCompact(total)}</div>
         </div>
       </div>
 
-      {/* elenco: colore · voce · valore · % */}
-      <div className="alloc-list">
-        {slices.map((s) => (
-          <div key={s.key} className="alloc-row">
-            <i style={{ background: color(s.key) }} />
-            <span>{s.label}</span>
-            <span className="num">{formatEuro(s.value, 0)}</span>
-            <span className="num muted">{formatPercent(s.share)}</span>
-          </div>
-        ))}
-      </div>
-    </ChartCard>
+      {/* legenda: colore · voce · valore · % */}
+      {slices.map((s) => (
+        <div key={s.key} className="alloc-row">
+          <i style={{ background: color(s.key) }} />
+          <span className="text-body">{s.label}</span>
+          <span className="text-figure">{formatEuro(s.value)}</span>
+          <span className="text-figure">{formatPercent(s.share)}</span>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -84,8 +84,8 @@ function PieTooltip({ active, payload, total }: {
         <i style={{ background: p.payload?.fill }} />
         <span>{p.name}</span>
       </div>
-      <strong className="num">{formatEuro(value)}</strong>
-      <span className="muted"> · {formatPercent(total > 0 ? value / total : 0)}</span>
+      <strong className="text-figure">{formatEuro(value)}</strong>
+      <span className="subtle"> · {formatPercent(total > 0 ? value / total : 0)}</span>
     </div>
   )
 }

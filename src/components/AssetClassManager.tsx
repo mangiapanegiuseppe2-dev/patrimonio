@@ -2,10 +2,12 @@
 //
 // Ogni asset class diventa una sezione del form "Aggiorna mese" e una fetta del grafico a torta.
 // "Archivia" (quando vendi tutto): sparisce dal form ma resta nei mesi passati.
+// "Colore nel grafico": una delle categorie del design system (ETF, Oro, Orologi...).
 // "Elimina" è possibile solo se l'asset class non è mai stata usata in nessun mese.
 import { useState, type FormEvent } from 'react'
 import { db, newId } from '../db/db'
 import type { AssetClass, Snapshot } from '../db/types'
+import { CATEGORIES, categoryColor, categoryOf } from '../lib/categories'
 
 interface Props {
   classes: AssetClass[] // già in ordine
@@ -55,7 +57,7 @@ export default function AssetClassManager({ classes, snapshots }: Props) {
   return (
     <section className="card">
       <h2>Asset class</h2>
-      <p className="muted small">
+      <p className="text-caption subtle">
         Le voci del patrimonio oltre al conto: ognuna ha la sua sezione nel form del mese
         e la sua fetta nel grafico. Tocca una voce per le opzioni.
       </p>
@@ -63,8 +65,11 @@ export default function AssetClassManager({ classes, snapshots }: Props) {
       {active.map((c, i) => (
         <details key={c.id} className="class-item">
           <summary>
-            <span className="class-name">{c.name}</span>
-            <span className="muted small">{describe(c)}</span>
+            <span className="class-name">
+              <i className="dot" style={{ background: categoryColor(categoryOf(c)) }} />
+              {c.name}
+            </span>
+            <span className="text-caption subtle">{describe(c)}</span>
           </summary>
 
           <div className="class-options">
@@ -92,12 +97,27 @@ export default function AssetClassManager({ classes, snapshots }: Props) {
               </div>
             )}
 
+            <div className="field">
+              <label>Colore nel grafico</label>
+              <div className="swatches">
+                {CATEGORIES.map((cat) => (
+                  <button key={cat.value} type="button"
+                    className={categoryOf(c) === cat.value ? 'selected' : ''}
+                    aria-pressed={categoryOf(c) === cat.value}
+                    onClick={() => update(c, { color: cat.value })}>
+                    <i style={{ background: categoryColor(cat.value) }} />
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <label className="check">
               <input type="checkbox" checked={c.investment}
                 onChange={(e) => update(c, { investment: e.target.checked })} />
               <span>
                 Investimento
-                <span className="muted small"> — conta nel "guadagno" (valore − versato)</span>
+                <span className="check-hint text-caption subtle">Conta nel "guadagno" (valore − versato)</span>
               </span>
             </label>
             <label className="check">
@@ -105,7 +125,7 @@ export default function AssetClassManager({ classes, snapshots }: Props) {
                 onChange={(e) => update(c, { stable: e.target.checked })} />
               <span>
                 Valore stabile
-                <span className="muted small"> — nel form si riporta uguale, lo cambi con "Modifica"</span>
+                <span className="check-hint text-caption subtle">Nel form si riporta uguale, lo cambi con "Modifica"</span>
               </span>
             </label>
 
@@ -119,7 +139,7 @@ export default function AssetClassManager({ classes, snapshots }: Props) {
               )}
             </div>
             {usage(c.id) > 0 && (
-              <p className="muted small" style={{ marginBottom: 0 }}>
+              <p className="text-caption subtle" style={{ marginBottom: 0 }}>
                 Usata in {usage(c.id) === 1 ? '1 mese' : `${usage(c.id)} mesi`}: se la vendi, archiviala
                 (sparisce dal form, lo storico resta).
               </p>
@@ -148,10 +168,10 @@ export default function AssetClassManager({ classes, snapshots }: Props) {
       {/* archiviate: nascoste in un elenco apribile */}
       {archived.length > 0 && (
         <details className="archived">
-          <summary className="muted small">Archiviate ({archived.length})</summary>
+          <summary className="text-caption subtle">Archiviate ({archived.length})</summary>
           {archived.map((c) => (
             <div key={c.id} className="item-row">
-              <span className="muted">{c.name}</span>
+              <span className="subtle">{c.name}</span>
               <button onClick={() => update(c, { archived: false })}>Ripristina</button>
             </div>
           ))}

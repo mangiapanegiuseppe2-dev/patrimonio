@@ -27,7 +27,7 @@ export default function AmexChart({ rows }: { rows: MonthRow[] }) {
             <YAxis tickFormatter={formatEuroCompact} width={58} {...yScale(last12.map((r) => r.amex), true)}
               axisLine={false} {...axisProps(c)} />
             <Tooltip content={<ChartTooltip />} cursor={{ fill: c.grid, opacity: 0.5 }} />
-            <Bar isAnimationActive={false} dataKey="amex" name="Addebito Amex" fill={c.series2} radius={[4, 4, 0, 0]} maxBarSize={24} />
+            <Bar isAnimationActive={false} dataKey="amex" name="Addebito Amex" fill={c.loss} radius={[4, 4, 0, 0]} maxBarSize={24} />
             {/* linea della media (il valore è scritto sotto il titolo), disegnata sopra le barre */}
             {avg !== null && <ReferenceLine y={avg} stroke={c.axis} strokeWidth={1.5} strokeDasharray="4 4" />}
           </BarChart>

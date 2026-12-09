@@ -13,8 +13,8 @@ export default function EtfChart({ rows }: { rows: MonthRow[] }) {
       title="ETF: versato vs valore"
       subtitle="La distanza tra le linee è il guadagno di mercato"
       legend={[
-        { label: 'Valore portafoglio', color: c.series1 },
-        { label: 'Totale versato', color: c.series2 },
+        { label: 'Valore portafoglio', color: c.etf },
+        { label: 'Totale versato', color: c.inkMuted },
       ]}
     >
       {rows.length < 2 ? <NotEnoughData /> : (
@@ -25,10 +25,10 @@ export default function EtfChart({ rows }: { rows: MonthRow[] }) {
             <YAxis tickFormatter={formatEuroCompact} width={58} {...yScale(rows.flatMap((r) => [r.investments, r.cumulativeInvested]))}
               axisLine={false} {...axisProps(c)} />
             <Tooltip content={<ChartTooltip />} cursor={{ stroke: c.axis, strokeWidth: 1 }} />
-            <Line isAnimationActive={false} type="monotone" dataKey="investments" name="Valore" stroke={c.series1}
+            <Line isAnimationActive={false} type="monotone" dataKey="investments" name="Valore" stroke={c.etf}
               strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: c.surface, strokeWidth: 2 }} />
             {/* "stepAfter": il versato sale a gradini, un versamento al mese */}
-            <Line isAnimationActive={false} type="stepAfter" dataKey="cumulativeInvested" name="Versato" stroke={c.series2}
+            <Line isAnimationActive={false} type="stepAfter" dataKey="cumulativeInvested" name="Versato" stroke={c.inkMuted}
               strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: c.surface, strokeWidth: 2 }} />
           </LineChart>
         </ResponsiveContainer>

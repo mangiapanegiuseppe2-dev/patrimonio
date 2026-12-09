@@ -1,5 +1,5 @@
 // Grafico: crescita % del patrimonio netto mese su mese (barre).
-// Blu = mese in crescita, rosso = mese in calo. La linea tratteggiata è la media.
+// Verde (--gain) = mese in crescita, rosso (--loss) = mese in calo. La linea tratteggiata è la media.
 import {
   Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
@@ -34,9 +34,9 @@ export default function GrowthChart({ rows }: { rows: MonthRow[] }) {
             {/* media mensile */}
             {avg !== null && <ReferenceLine y={avg} stroke={c.axis} strokeDasharray="4 4" />}
             <Bar isAnimationActive={false} dataKey="pct" name="Crescita" maxBarSize={24}>
-              {/* colore per segno: in crescita blu, in calo rosso; angoli arrotondati verso l'esterno */}
+              {/* colore per segno: in crescita verde, in calo rosso; angoli arrotondati verso l'esterno */}
               {growth.map((g) => (
-                <Cell key={g.month} fill={g.pct >= 0 ? c.series1 : c.negativeBar}
+                <Cell key={g.month} fill={g.pct >= 0 ? c.gain : c.loss}
                   // @ts-expect-error: Recharts accetta radius sulle singole celle
                   radius={g.pct >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]} />
               ))}

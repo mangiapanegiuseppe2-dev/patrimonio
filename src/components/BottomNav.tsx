@@ -1,4 +1,4 @@
-// Barra di navigazione fissa in basso, con le 4 schermate.
+// Barra di navigazione fissa in basso: Patrimonio, Andamento, [+ dorato], Storico, Impostazioni.
 // NavLink aggiunge da solo la classe "active" alla voce della pagina aperta.
 import { NavLink } from 'react-router-dom'
 
@@ -6,6 +6,7 @@ import { NavLink } from 'react-router-dom'
 const icons = {
   home: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  chart: <path d="M3 3v18h18M7 15l4-4 3 3 6-7" />,
   list: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />,
   gear: (
     <>
@@ -30,11 +31,17 @@ export default function BottomNav() {
       {/* "end" = attiva solo sulla pagina esatta "/", non su tutte quelle che iniziano con "/" */}
       <NavLink to="/" end>
         <Icon name="home" />
-        Dashboard
+        Patrimonio
       </NavLink>
-      <NavLink to="/aggiorna">
-        <Icon name="plus" />
-        Aggiorna
+      <NavLink to="/andamento">
+        <Icon name="chart" />
+        Andamento
+      </NavLink>
+      {/* bottone centrale: aggiorna il mese */}
+      <NavLink to="/aggiorna" className="nav-add" aria-label="Aggiorna mese">
+        <span className="nav-add-circle">
+          <Icon name="plus" />
+        </span>
       </NavLink>
       <NavLink to="/storico">
         <Icon name="list" />

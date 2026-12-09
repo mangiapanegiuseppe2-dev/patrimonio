@@ -9,32 +9,37 @@ import { monthLabel } from '../../lib/months'
 // ---------------------------------------------------------------------------
 
 export interface ChartColors {
-  series1: string // blu
-  series2: string // arancio
-  series3: string // verde acqua
-  series4: string // giallo
-  palette: string[] // tutti gli 8 colori in ordine (per voci variabili, es. asset class)
-  other: string // grigio, quando i colori finiscono
-  negativeBar: string // rosso, per le barre negative
-  grid: string
+  gold: string // serie principale (patrimonio)
+  ink: string
+  inkMuted: string // serie secondaria (es. "versato")
+  gain: string // valori positivi
+  loss: string // valori negativi, debiti
+  cash: string // colore della liquidità (--chart-liquidita)
+  etf: string // colore degli investimenti (--chart-etf)
+  grid: string // linee della griglia
   axis: string // testo degli assi
   surface: string // sfondo della card (per gli "anelli" attorno ai punti)
+  /** colori per categoria, es. category.etf = valore di --chart-etf (serve a Recharts, che non legge var()) */
+  category: Record<string, string>
 }
+
+const CATEGORY_NAMES = ['liquidita', 'etf', 'oro', 'orologi', 'previdenza', 'altro']
 
 function readColors(): ChartColors {
   const css = getComputedStyle(document.documentElement)
   const v = (name: string) => css.getPropertyValue(name).trim()
   return {
-    series1: v('--series-1'),
-    series2: v('--series-2'),
-    series3: v('--series-3'),
-    series4: v('--series-4'),
-    palette: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
-    other: v('--series-other'),
-    negativeBar: v('--series-neg'),
-    grid: v('--grid'),
-    axis: v('--text-muted'),
+    gold: v('--gold'),
+    ink: v('--ink'),
+    inkMuted: v('--ink-muted'),
+    gain: v('--gain'),
+    loss: v('--loss'),
+    cash: v('--chart-liquidita'),
+    etf: v('--chart-etf'),
+    grid: v('--line'),
+    axis: v('--ink-subtle'),
     surface: v('--surface'),
+    category: Object.fromEntries(CATEGORY_NAMES.map((n) => [n, v(`--chart-${n}`)])),
   }
 }
 
@@ -42,7 +47,7 @@ export function useChartColors(): ChartColors {
   const [colors, setColors] = useState(readColors)
   useEffect(() => {
     const update = () => setColors(readColors())
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const media = window.matchMedia('(prefers-color-scheme: light)')
     window.addEventListener('themechange', update) // tema scelto nelle Impostazioni
     media.addEventListener('change', update) // tema del telefono cambiato
     return () => {

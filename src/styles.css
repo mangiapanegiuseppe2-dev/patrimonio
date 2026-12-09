@@ -1,97 +1,12 @@
 /* =========================================================================
-   Stile dell'app. Un solo file, pensato prima di tutto per il telefono.
-   I colori sono "variabili" (--nome): cambiandole qui cambia tutta l'app.
+   Stile delle schermate. Pensato prima di tutto per il telefono.
+   I COLORI, i font, gli spazi e gli arrotondamenti vengono TUTTI dal design system
+   (ownwise-theme.css): qui non c'è nessun colore scritto a mano.
+   Per cambiare l'aspetto dell'app si modificano le variabili lì.
    ========================================================================= */
 
-/* --- Colori del tema CHIARO (predefinito) --- */
 :root {
-  --bg: #f4f5f7; /* sfondo della pagina */
-  --surface: #ffffff; /* sfondo delle card */
-  --surface-2: #eceef2; /* campi, righe alternate */
-  --text: #16181d;
-  --text-muted: #646a76;
-  --border: #dde0e6;
-  --accent: #0f7b6c; /* colore principale (verde petrolio) */
-  --accent-text: #ffffff; /* testo sopra il colore principale */
-  --positive: #1a7f37;
-  --negative: #c62828;
-  --warning-bg: #fff4d6;
-  --warning-text: #6b4e00;
-
-  /* colori dei grafici (palette verificata anche per daltonici) */
-  --series-1: #2a78d6; /* blu */
-  --series-2: #eb6834; /* arancio */
-  --series-3: #1baf7a; /* verde acqua */
-  --series-4: #eda100; /* giallo */
-  --series-5: #e87ba4; /* rosa */
-  --series-6: #008300; /* verde */
-  --series-7: #4a3aa7; /* viola */
-  --series-8: #e34948; /* rosso */
-  --series-other: #8a919e; /* grigio: asset class oltre l'ottava */
-  --series-neg: #e34948; /* rosso: valori negativi (es. mese in calo) */
-  --grid: #e8e9ec; /* linee della griglia */
-
-  --radius: 14px;
-  --nav-height: 64px;
-  color-scheme: light;
-}
-
-/* --- Colori del tema SCURO --- */
-/* 1) automatico, se il telefono è in modalità scura e non è stato forzato il chiaro */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #0f1115;
-    --surface: #1a1d23;
-    --surface-2: #252932;
-    --text: #eceef2;
-    --text-muted: #9aa1ad;
-    --border: #2e333d;
-    --accent: #3fbfa8;
-    --accent-text: #0b1a17;
-    --positive: #4cc46a;
-    --negative: #ff6b6b;
-    --warning-bg: #3a2f10;
-    --warning-text: #ffd97a;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #008300;
-  --series-7: #9085e9;
-  --series-8: #e66767;
-  --series-other: #7d8594;
-    --series-5: #d55181;
-    --series-6: #008300;
-    --series-7: #9085e9;
-    --series-8: #e66767;
-    --series-other: #7d8594;
-    --series-neg: #e66767;
-    --grid: #2c3039;
-    color-scheme: dark;
-  }
-}
-/* 2) forzato dalle Impostazioni (stessi valori di sopra) */
-:root[data-theme='dark'] {
-  --bg: #0f1115;
-  --surface: #1a1d23;
-  --surface-2: #252932;
-  --text: #eceef2;
-  --text-muted: #9aa1ad;
-  --border: #2e333d;
-  --accent: #3fbfa8;
-  --accent-text: #0b1a17;
-  --positive: #4cc46a;
-  --negative: #ff6b6b;
-  --warning-bg: #3a2f10;
-  --warning-text: #ffd97a;
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-neg: #e66767;
-  --grid: #2c3039;
-  color-scheme: dark;
+  --nav-height: 64px; /* altezza della barra in basso */
 }
 
 /* --- Base --- */
@@ -102,27 +17,39 @@
 html,
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.4;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* I numeri hanno tutti la stessa larghezza: le colonne restano allineate */
+/* I numeri hanno tutti la stessa larghezza (colonne allineate) e la stessa altezza.
+   lining-nums serve anche al font dei titoli, che altrimenti scrive cifre "all'antica". */
 .num {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 h1 {
-  font-size: 1.6rem;
-  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 500;
+  margin: 0 0 var(--space-4);
 }
 h2 {
-  font-size: 1.05rem;
-  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  margin: 0 0 var(--space-3);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--gold);
 }
 
 /* --- Struttura della pagina --- */
@@ -130,26 +57,75 @@ h2 {
   max-width: 640px; /* su tablet/computer non si allarga troppo */
   margin: 0 auto;
   /* spazio in alto per la "tacca" dell'iPhone e in basso per la barra di navigazione */
-  padding: calc(16px + env(safe-area-inset-top)) 16px
-    calc(var(--nav-height) + 24px + env(safe-area-inset-bottom));
+  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4)
+    calc(var(--nav-height) + var(--space-6) + env(safe-area-inset-bottom));
 }
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .muted {
-  color: var(--text-muted);
+  color: var(--ink-muted);
+}
+.subtle {
+  color: var(--ink-subtle);
 }
 
 .empty {
   text-align: center;
-  color: var(--text-muted);
-  padding: 32px 16px;
+  color: var(--ink-muted);
+  padding: var(--space-6) var(--space-4);
+}
+
+/* --- Testi di supporto --- */
+.small {
+  font-size: 13px;
+  line-height: 18px;
+}
+.positive {
+  color: var(--gain);
+}
+.negative {
+  color: var(--loss);
+}
+.center {
+  text-align: center;
+}
+.nowrap {
+  white-space: nowrap;
+}
+
+/* --- Pillola di variazione: ▲ +€ 1.475 · +5,3% --- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+}
+.pill.gain {
+  background: var(--gain-soft);
+  color: var(--gain);
+}
+.pill.loss {
+  background: var(--loss-soft);
+  color: var(--loss);
+}
+.pill-arrow {
+  font-size: 9px;
 }
 
 /* --- Barra di navigazione in basso --- */
@@ -159,12 +135,12 @@ h2 {
   right: 0;
   bottom: 0;
   display: flex;
+  align-items: flex-end;
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom); /* spazio per la barra di sistema dell'iPhone */
   z-index: 10;
 }
-
 .bottom-nav a {
   flex: 1;
   height: var(--nav-height);
@@ -172,102 +148,134 @@ h2 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  color: var(--text-muted);
+  gap: var(--space-1);
+  color: var(--ink-subtle);
   text-decoration: none;
-  font-size: 0.72rem;
+  font-size: 11px;
+  font-weight: 500;
 }
-
 .bottom-nav a.active {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--gold);
 }
-
 .bottom-nav svg {
   width: 24px;
   height: 24px;
+}
+/* il bottone centrale "+" dorato, un po' rialzato */
+.bottom-nav a.nav-add {
+  justify-content: flex-start;
+}
+.nav-add-circle {
+  width: 54px;
+  height: 54px;
+  margin-top: -18px;
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-card);
+  border: 4px solid var(--bg);
+}
+.bottom-nav a.nav-add.active .nav-add-circle {
+  background: var(--gold-bright);
+}
+.nav-add-circle svg {
+  width: 26px;
+  height: 26px;
 }
 
 /* --- Bottoni --- */
 button,
 .button {
   font: inherit;
-  border: none;
-  border-radius: 10px;
-  padding: 12px 16px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
   min-height: 44px; /* dimensione minima comoda per il dito */
   cursor: pointer;
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--surface-raised);
+  color: var(--ink);
 }
-
-button.primary {
-  background: var(--accent);
-  color: var(--accent-text);
+button.primary,
+a.button.primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
   font-weight: 600;
 }
-
-/* --- Selettore a "segmenti" (es. Auto / Chiaro / Scuro) --- */
-.segmented {
-  display: flex;
-  background: var(--surface-2);
-  border-radius: 10px;
-  padding: 3px;
+button.danger {
+  background: transparent;
+  color: var(--loss);
+  border-color: var(--loss);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
+/* --- Selettore a "segmenti" (es. Automatico / Notte / Avorio) --- */
+.segmented {
+  display: flex;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 3px;
+}
 .segmented button {
   flex: 1;
   min-height: 38px;
-  padding: 8px;
+  padding: var(--space-2);
+  border: none;
+  border-radius: 11px;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--ink-muted);
 }
-
 .segmented button.selected {
   background: var(--surface);
-  color: var(--text);
+  color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
-}
-
-/* --- Testi di supporto --- */
-.small {
-  font-size: 0.85rem;
-}
-.positive {
-  color: var(--positive);
-}
-.negative {
-  color: var(--negative);
+  box-shadow: var(--shadow-card);
 }
 
 /* --- Campi del form --- */
 .field {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   flex: 1; /* nelle righe affiancate (.row) i campi si dividono lo spazio */
   min-width: 0;
 }
-
+/* l'ultimo campo di una card non lascia spazio vuoto sotto */
+.card > .field:last-child {
+  margin-bottom: 0;
+}
 .field label {
   display: block;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: var(--space-1);
 }
 
 /* contenitore input + suffisso (€, g) */
 .input-wrap {
   display: flex;
   align-items: center;
-  background: var(--surface-2);
-  border: 1px solid transparent;
-  border-radius: 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 .input-wrap:focus-within {
-  border-color: var(--accent);
+  border-color: var(--gold);
 }
 .input-wrap.invalid {
-  border-color: var(--negative);
+  border-color: var(--loss);
 }
 
 input,
@@ -275,404 +283,75 @@ textarea {
   font: inherit;
   /* 16px minimo: sotto questa misura l'iPhone fa lo zoom quando tocchi il campo */
   font-size: 16px;
-  color: var(--text);
+  color: var(--ink);
   width: 100%;
   min-width: 0;
   border: none;
   outline: none;
   background: transparent;
-  padding: 12px;
+  padding: var(--space-3);
 }
-
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-subtle);
+}
 .input-wrap input {
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
   text-align: right;
 }
 
-/* input "da soli" (mese, nota) hanno il loro sfondo */
+/* input "da soli" (mese, nota, nomi) hanno il loro sfondo */
 .field > input,
-.field > textarea {
-  background: var(--surface-2);
-  border: 1px solid transparent;
-  border-radius: 10px;
+.field > textarea,
+.item-row input {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 .field > input:focus,
-.field > textarea:focus {
-  border-color: var(--accent);
+.field > textarea:focus,
+.item-row input:focus {
+  border-color: var(--gold);
 }
 textarea {
   resize: vertical;
 }
 
 .suffix {
-  padding-right: 12px;
-  color: var(--text-muted);
+  padding-right: var(--space-3);
+  color: var(--ink-subtle);
   white-space: nowrap;
 }
-
 .field-error {
-  color: var(--negative);
-  font-size: 0.8rem;
-  margin-top: 4px;
+  color: var(--loss);
+  font-size: 12px;
+  margin-top: var(--space-1);
 }
 .field-hint {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  margin-top: 4px;
+  color: var(--ink-subtle);
+  font-size: 12px;
+  line-height: 16px;
+  margin-top: var(--space-1);
 }
 
 /* due campi affiancati */
 .row {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
-/* riga "Totale € ..." sotto un gruppo di campi */
+/* riga "Valore € ..." sotto un gruppo di campi */
 .line-total {
   display: flex;
   justify-content: space-between;
-  font-weight: 600;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  align-items: baseline;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
 }
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* --- Barra Salva: resta attaccata in basso, sopra la navigazione --- */
-.save-bar {
-  position: sticky;
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
-}
-.save-summary {
-  flex: 1;
-  min-width: 0;
-}
-.save-bar button {
-  flex-shrink: 0;
-}
-
-/* --- Banner "È ora di aggiornare" --- */
-.banner {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: var(--warning-bg);
-  color: var(--warning-text);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  text-decoration: none;
-}
-
-/* --- Link con aspetto da bottone --- */
-a.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-a.button.primary {
-  background: var(--accent);
-  color: var(--accent-text);
-  font-weight: 600;
-}
-button.danger {
-  background: transparent;
-  color: var(--negative);
-  border: 1px solid var(--negative);
-}
-
-/* --- Storico --- */
-/* card che contiene un elenco: le righe arrivano fino ai bordi */
-.card.list {
-  padding: 0;
-  overflow: hidden;
-}
-
-/* una riga: 3 colonne (mese | netto | variazione) */
-.history-row {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
-  padding: 14px 16px;
-  background: transparent;
-  border-radius: 0;
-  border-top: 1px solid var(--border);
-  color: var(--text);
-  text-align: left;
-  text-decoration: none;
-  font-size: 0.95rem;
-}
-.history-row > span:nth-child(2),
-.history-row > span:nth-child(3) {
-  text-align: right;
-}
-.history-row.header {
-  border-top: none;
-  color: var(--text-muted);
-  padding-top: 12px;
-  padding-bottom: 8px;
-}
-.history-row.missing {
-  color: var(--text-muted);
-  font-style: italic;
-}
-.history-row.missing span:last-child {
-  color: var(--accent);
-  font-style: normal;
-}
-.history-item.open {
-  background: var(--surface-2);
-}
-
-/* dettaglio aperto */
-.details {
-  padding: 0 16px 16px;
-}
-.details dl {
-  margin: 0;
-}
-.details dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 0;
-  font-size: 0.9rem;
-}
-.details dt {
-  color: var(--text-muted);
-}
-.details dd {
-  margin: 0;
-}
-.details-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-.details-actions > * {
-  flex: 1;
-}
-.details-actions .button {
-  background: var(--surface);
-}
-
-/* --- Dashboard: numero principale --- */
-.hero-value {
-  font-size: 2.4rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 4px 0 12px;
-}
-.deltas {
-  display: flex;
-  gap: 16px;
-}
-.delta {
-  flex: 1;
-}
-.hero-foot {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-
-/* --- Dashboard: due riquadri affiancati --- */
-.tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.tile {
-  margin-bottom: 12px;
-}
-.tile-value {
-  font-size: 1.4rem;
-  font-weight: 700;
-  margin-top: 4px;
-}
-.tile-foot {
-  margin-top: 8px;
-}
-
-/* --- Grafici --- */
-.chart-card h2 {
-  margin-bottom: 2px;
-}
-.chart-subtitle {
-  margin-bottom: 8px;
-}
-.chart-subheading {
-  font-size: 0.9rem;
-  margin: 16px 0 4px;
-}
-.chart-card .recharts-wrapper {
-  margin-left: -8px; /* recupera lo spazio a sinistra dell'asse */
-}
-/* la torta non ha assi: niente spostamento, così la scritta al centro è centrata */
-.chart-card .alloc-pie .recharts-wrapper {
-  margin-left: 0;
-}
-/* togliamo il riquadro di focus che Recharts mostra quando tocchi il grafico */
-.chart-card .recharts-wrapper *:focus {
-  outline: none;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.legend i,
-.chart-tooltip i,
-.alloc-row i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  flex-shrink: 0;
-}
-
-.chart-tooltip {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 10px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
-  font-size: 0.8rem;
-  min-width: 150px;
-}
-.chart-tooltip-label {
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-.chart-tooltip-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.chart-tooltip-row span {
-  flex: 1;
-  color: var(--text-muted);
-}
-
-/* --- Allocazione --- */
-/* contenitore della ciambella: il totale viene posizionato al centro, sopra il grafico */
-.alloc-pie {
-  position: relative;
-  margin: 4px 0 8px;
-}
-.alloc-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none; /* i tocchi passano al grafico sotto */
-}
-.alloc-center strong {
-  font-size: 1.3rem;
-}
-.alloc-row {
-  display: grid;
-  grid-template-columns: 10px 1fr auto 52px;
-  gap: 10px;
-  align-items: center;
-  padding: 6px 0;
-  font-size: 0.9rem;
-}
-.alloc-row span:nth-child(4) {
-  text-align: right;
-}
-
-/* --- Impostazioni --- */
-.item-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 8px;
-}
-.item-row input {
-  flex: 1;
-  background: var(--surface-2);
-  border: 1px solid transparent;
-  border-radius: 10px;
-}
-.item-row input:focus {
-  border-color: var(--accent);
-}
-.item-row span {
-  flex: 1;
-}
-.item-row button {
-  flex-shrink: 0;
-}
-.archived summary {
-  cursor: pointer;
-  padding: 8px 0;
-}
-.button-row {
-  display: flex;
-  gap: 8px;
-}
-.button-row > * {
-  flex: 1;
-}
-.warning-text {
-  color: var(--warning-text);
-  background: var(--warning-bg);
-  padding: 6px 10px;
-  border-radius: 8px;
-}
-.center {
-  text-align: center;
-}
-
-/* --- Striscia "Dati di esempio" --- */
-.demo-stripe {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  background: var(--warning-bg);
-  color: var(--warning-text);
-  font-size: 0.85rem;
-  font-weight: 600;
-  padding: calc(6px + env(safe-area-inset-top)) 16px 6px;
-}
-.demo-stripe button {
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 0.8rem;
-  background: transparent;
-  color: inherit;
-  border: 1px solid currentColor;
-}
-/* con la striscia, la pagina sotto non deve rilasciare lo spazio per la "tacca" */
-.demo-stripe + .page {
-  padding-top: 16px;
+.line-total .text-amount {
+  color: var(--ink);
 }
 
 /* sezione "chiusa" del form (es. orologi): valore + bottone Modifica */
@@ -680,20 +359,16 @@ button.danger {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 /* riquadro informativo (es. "inserisci i valori del 1° dicembre") */
 .info {
-  background: var(--surface-2);
-  border-left: 3px solid var(--accent);
-  border-radius: 8px;
-  padding: 8px 10px;
-  margin: 0 0 8px;
-}
-
-.nowrap {
-  white-space: nowrap;
+  background: var(--gold-soft);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) 10px;
+  margin: 0 0 var(--space-2);
 }
 
 /* --- Campo "Mese" (input type=month) ---
@@ -709,9 +384,463 @@ input[type='month'] {
   min-height: 46px; /* senza aspetto nativo l'altezza va fissata a mano */
   text-align: left;
 }
-/* il testo interno ("novembre 2026") a sinistra, come gli altri campi */
 input[type='month']::-webkit-date-and-time-value {
   text-align: left;
+}
+
+/* --- Barra Salva: resta attaccata in basso, sopra la navigazione --- */
+.save-bar {
+  position: sticky;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-5));
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-card);
+}
+.save-summary {
+  flex: 1;
+  min-width: 0;
+}
+/* totale + pillola della variazione sulla stessa riga (vanno a capo se non c'è spazio) */
+.save-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  margin: 2px 0;
+}
+
+/* titoletti che dividono il form in gruppi (Attivi, Debiti, Flussi del mese) */
+.form-section {
+  color: var(--ink-subtle);
+  margin: var(--space-5) var(--space-1) var(--space-2);
+}
+.save-bar button {
+  flex-shrink: 0;
+}
+
+/* --- Banner "È ora di aggiornare" --- */
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--gold-soft);
+  color: var(--ink);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-lg);
+  padding: 14px var(--space-4);
+  margin-bottom: var(--space-3);
+  text-decoration: none;
+}
+.banner strong {
+  color: var(--gold);
+}
+
+/* --- Patrimonio (pagina iniziale) --- */
+.hero {
+  padding: var(--space-5) var(--space-4);
+}
+.hero .text-label {
+  color: var(--ink-subtle);
+}
+.hero .text-hero {
+  margin: var(--space-2) 0 var(--space-1);
+}
+.hero-date {
+  color: var(--ink-subtle);
+  margin-bottom: var(--space-4);
+}
+.deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+}
+.delta .text-caption {
+  color: var(--ink-subtle);
+  margin-bottom: var(--space-1);
+}
+.hero-foot {
+  display: flex;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.hero-foot .text-caption {
+  color: var(--ink-subtle);
+}
+
+/* due riquadri affiancati */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.tile {
+  margin-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.tile .text-label {
+  color: var(--ink-subtle);
+}
+.tile-foot {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  color: var(--ink-muted);
+}
+
+/* intestazione di sezione con link a destra (es. "Allocazione   Andamento ›") */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+/* --- Allocazione: torta a ciambella + legenda --- */
+.alloc-pie {
+  position: relative; /* per mettere il totale al centro */
+  margin: var(--space-2) 0 var(--space-3);
+}
+.alloc-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none; /* i tocchi passano alla torta (tooltip) */
+}
+.alloc-row {
+  display: grid;
+  grid-template-columns: 10px 1fr auto 52px;
+  gap: 10px;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+.alloc-row:first-of-type {
+  border-top: none;
+}
+.alloc-row span:nth-child(4) {
+  text-align: right;
+  color: var(--ink-subtle);
+}
+
+/* quadratino colorato di legende e tooltip */
+.legend i,
+.chart-tooltip i,
+.alloc-row i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* --- Grafici --- */
+.chart-card h2 {
+  margin-bottom: 2px;
+}
+.chart-subtitle {
+  margin-bottom: var(--space-2);
+  color: var(--ink-subtle);
+}
+.chart-subheading {
+  font-size: 14px;
+  margin: var(--space-4) 0 var(--space-1);
+}
+.chart-card .recharts-wrapper {
+  margin-left: -8px; /* recupera lo spazio a sinistra dell'asse */
+}
+/* testi degli assi in Inter con cifre tabulari */
+.recharts-text {
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* togliamo il riquadro di focus che Recharts mostra quando tocchi il grafico */
+.chart-card .recharts-wrapper *:focus {
+  outline: none;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 14px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-bottom: var(--space-2);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-tooltip {
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) 10px;
+  box-shadow: var(--shadow-card);
+  font-size: 12px;
+  min-width: 150px;
+  color: var(--ink);
+}
+.chart-tooltip-label {
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-tooltip-row span {
+  flex: 1;
+  color: var(--ink-muted);
+}
+
+/* --- Storico --- */
+/* card che contiene un elenco: le righe arrivano fino ai bordi */
+.card.list {
+  padding: 0;
+  overflow: hidden;
+}
+/* una riga: mese a sinistra, netto + pillola della variazione a destra */
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  font-weight: 400;
+}
+.card.list > :first-child > .history-row,
+.card.list > .history-row:first-child {
+  border-top: none;
+}
+.history-values {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+.history-row.missing {
+  color: var(--ink-subtle);
+  min-height: 52px;
+}
+.history-row.missing .link {
+  color: var(--gold);
+}
+.history-item.open {
+  background: var(--surface-raised);
+}
+
+/* dettaglio aperto */
+.details {
+  padding: 0 var(--space-4) var(--space-4);
+}
+.details dl {
+  margin: 0;
+}
+.details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.details dt {
+  color: var(--ink-muted);
+  min-width: 0;
+}
+.details dd {
+  white-space: nowrap;
+}
+.details-note {
+  color: var(--ink-muted);
+  border-left: 2px solid var(--gold);
+  padding-left: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+.details dd {
+  margin: 0;
+}
+.details-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.details-actions > * {
+  flex: 1;
+}
+
+/* --- Impostazioni --- */
+.item-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+.item-row input {
+  flex: 1;
+}
+.item-row span {
+  flex: 1;
+}
+.item-row button {
+  flex-shrink: 0;
+}
+.archived summary {
+  cursor: pointer;
+  padding: var(--space-2) 0;
+}
+.button-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.button-row > * {
+  flex: 1;
+}
+.warning-text {
+  color: var(--warning);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+}
+
+/* asset class: elenco apribile */
+.class-item {
+  border-top: 1px solid var(--line);
+}
+.class-item summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 24px 10px 0;
+  cursor: pointer;
+  list-style: none;
+  position: relative;
+}
+.class-item summary::-webkit-details-marker {
+  display: none;
+}
+.class-item summary::after {
+  content: '›';
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: var(--ink-subtle);
+}
+.class-item[open] summary::after {
+  transform: translateY(-50%) rotate(90deg);
+}
+.class-name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* pallino col colore della categoria, accanto al nome */
+.class-name .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+.class-options {
+  padding-bottom: var(--space-3);
+}
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.check-hint {
+  display: block; /* la spiegazione va sotto il titolo della casella */
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  padding: 0;
+  accent-color: var(--gold);
+}
+.class-add {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+.class-add .segmented {
+  margin-bottom: var(--space-2);
+}
+/* scelta del colore nel grafico: pallini */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.swatches button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+}
+.swatches button.selected {
+  border-color: var(--gold);
+  color: var(--ink);
+  font-weight: 600;
+}
+.swatches i {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+}
+
+/* --- Striscia "Dati di esempio" --- */
+.demo-stripe {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  padding: calc(6px + env(safe-area-inset-top)) var(--space-4) 6px;
+}
+.demo-stripe button {
+  min-height: 32px;
+  padding: var(--space-1) 10px;
+  font-size: 12px;
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+/* con la striscia, la pagina sotto non deve rilasciare lo spazio per la "tacca" */
+.demo-stripe + .page {
+  padding-top: var(--space-4);
 }
 
 /* --- Schermata di blocco (Face ID) --- */
@@ -722,22 +851,22 @@ input[type='month']::-webkit-date-and-time-value {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 24px;
+  gap: var(--space-2);
+  padding: var(--space-5);
   text-align: center;
 }
 .lock-screen h1 {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
 }
 .lock-screen p {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
 }
 .lock-icon {
   width: 72px;
   height: 72px;
-  border-radius: 20px;
-  background: var(--accent);
-  color: var(--accent-text);
+  border-radius: var(--radius-lg);
+  background: var(--gold);
+  color: var(--on-gold);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -752,61 +881,4 @@ input[type='month']::-webkit-date-and-time-value {
   inset: 0;
   background: var(--bg);
   z-index: 100;
-}
-
-/* --- Impostazioni: asset class --- */
-.class-item {
-  border-top: 1px solid var(--border);
-}
-.class-item summary {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 0;
-  cursor: pointer;
-  list-style: none;
-  position: relative;
-  padding-right: 24px;
-}
-.class-item summary::-webkit-details-marker {
-  display: none;
-}
-.class-item summary::after {
-  content: '›';
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 1.3rem;
-  color: var(--text-muted);
-}
-.class-item[open] summary::after {
-  transform: translateY(-50%) rotate(90deg);
-}
-.class-name {
-  font-weight: 600;
-}
-.class-options {
-  padding-bottom: 12px;
-}
-.check {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  margin-bottom: 10px;
-  cursor: pointer;
-}
-.check input {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  margin-top: 2px;
-  accent-color: var(--accent);
-}
-.class-add {
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-}
-.class-add .segmented {
-  margin-bottom: 8px;
 }

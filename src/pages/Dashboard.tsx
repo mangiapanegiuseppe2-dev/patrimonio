@@ -1,20 +1,16 @@
-// Dashboard: patrimonio netto, variazioni, ETF, risparmio e i 5 grafici.
+// Patrimonio (pagina iniziale): patrimonio netto, variazioni, guadagno, risparmio e allocazione.
+// I grafici nel tempo stanno nella pagina Andamento (Trends.tsx).
 // Tutti i numeri vengono da lib/calc.ts: qui li mettiamo solo in pagina.
 import { Link } from 'react-router-dom'
 import AllocationChart from '../components/charts/AllocationChart'
-import AmexChart from '../components/charts/AmexChart'
-import EtfChart from '../components/charts/EtfChart'
-import GrowthChart from '../components/charts/GrowthChart'
-import NetWorthChart from '../components/charts/NetWorthChart'
-import SalaryChart from '../components/charts/SalaryChart'
+import Pill from '../components/Pill'
 import UpdateBanner from '../components/UpdateBanner'
-import { amexOn } from '../db/types'
 import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
 import {
   buildSeries, changeFromPrevious, changeYearToDate, etfPerformance, investmentIds, latestSnapshot,
   netWorth, totalAssets, totalLiabilities, type Change,
 } from '../lib/calc'
-import { formatEuro, formatEuroSigned, formatPercent, formatPercentSigned } from '../lib/format'
+import { formatEuro, formatEuroSigned, formatPercent } from '../lib/format'
 import { monthLabel, monthName, snapshotDayLabel } from '../lib/months'
 
 export default function Dashboard() {
@@ -56,70 +52,74 @@ export default function Dashboard() {
   const lastRate = rows[rows.length - 1].savingsRate
   const avgRate = salary12 > 0 ? invested12 / salary12 : null
 
+  const debts = totalLiabilities(latest)
+
   return (
     <main className="page">
-      <h1>Patrimonio</h1>
       <UpdateBanner snapshots={snapshots} />
 
       {/* --- Numero principale --- */}
       <section className="card hero">
-        <div className="muted small">Patrimonio netto · {monthLabel(month)} · al {snapshotDayLabel(month, false)}</div>
-        <div className="hero-value">{formatEuro(netWorth(latest))}</div>
+        <div className="text-label">Patrimonio netto</div>
+        <div className="text-hero num">{formatEuro(netWorth(latest))}</div>
+        <div className="text-caption hero-date">
+          {monthLabel(month)} · valori al {snapshotDayLabel(month, false)}
+        </div>
         <div className="deltas">
           <Delta label={fromPrev ? `vs ${monthName(fromPrev.fromMonth)}` : 'vs mese prima'} change={fromPrev} />
           <Delta label="Da inizio anno" change={ytd} />
         </div>
-        <div className="muted small hero-foot num">
-          Attivi {formatEuro(totalAssets(latest), 0)} · Debiti {formatEuro(totalLiabilities(latest), 0)}
+        <div className="hero-foot">
+          <div>
+            <div className="text-caption">Attivi</div>
+            <div className="text-figure">{formatEuro(totalAssets(latest))}</div>
+          </div>
+          {debts !== 0 && (
+            <div>
+              <div className="text-caption">Debiti</div>
+              <div className="text-figure">{formatEuro(-debts)}</div>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* --- Riquadri ETF e risparmio --- */}
+      {/* --- Riquadri guadagno e risparmio --- */}
       <div className="tiles">
         <section className="card tile">
-          <div className="muted small">Guadagno ETF</div>
-          <div className={'tile-value ' + (etf.gain >= 0 ? 'positive' : 'negative')}>
-            {formatEuroSigned(etf.gain, 0)}
+          <div className="text-label">Guadagno</div>
+          <div className={'text-amount num ' + (etf.gain > 0 ? 'positive' : etf.gain < 0 ? 'negative' : '')}>
+            {formatEuroSigned(etf.gain)}
           </div>
-          <div className="small">{etf.gainPct === null ? '—' : formatPercentSigned(etf.gainPct)}</div>
-          <div className="muted small tile-foot">
-            Versati {formatEuro(etf.invested, 0)}<br />Valore {formatEuro(etf.value, 0)}
+          <div><Pill pct={etf.gainPct} /></div>
+          <div className="text-caption tile-foot">
+            Versati <span className="text-figure">{formatEuro(etf.invested)}</span><br />
+            Valore <span className="text-figure">{formatEuro(etf.value)}</span>
           </div>
         </section>
         <section className="card tile">
-          <div className="muted small">Tasso di risparmio</div>
-          <div className="tile-value">{lastRate === null ? '—' : formatPercent(lastRate)}</div>
-          <div className="small">a {monthName(month)}</div>
-          <div className="muted small tile-foot">
-            Media 12 mesi<br />{avgRate === null ? '—' : formatPercent(avgRate)}
+          <div className="text-label">Risparmio</div>
+          <div className="text-amount num">{lastRate === null ? '—' : formatPercent(lastRate)}</div>
+          <div className="text-caption subtle">a {monthName(month)}</div>
+          <div className="text-caption tile-foot">
+            Media 12 mesi<br />
+            <span className="text-figure">{avgRate === null ? '—' : formatPercent(avgRate)}</span>
           </div>
         </section>
       </div>
 
-      {/* --- Grafici --- */}
-      <NetWorthChart rows={rows} />
-      <GrowthChart rows={rows} />
       <AllocationChart snapshot={latest} classes={classes} />
-      <EtfChart rows={rows} />
-      <SalaryChart rows={rows} />
-      {amexOn(settings) && <AmexChart rows={rows} />}
+
+      <Link to="/andamento" className="button" style={{ width: '100%' }}>Vedi l'andamento nel tempo ›</Link>
     </main>
   )
 }
 
-/** Una variazione: "+€ 1.500 (+4,7%)" in verde, o in rosso se negativa. */
+/** Una variazione: etichetta + pillola "▲ +€ 1.475 · +5,3%". */
 function Delta({ label, change }: { label: string; change: Change | null }) {
   return (
     <div className="delta">
-      <div className="muted small">{label}</div>
-      {change ? (
-        <div className={change.amount >= 0 ? 'positive' : 'negative'}>
-          <strong className="num">{formatEuroSigned(change.amount, 0)}</strong>
-          {change.pct !== null && <span className="small"> ({formatPercentSigned(change.pct)})</span>}
-        </div>
-      ) : (
-        <div className="muted">—</div>
-      )}
+      <div className="text-caption">{label}</div>
+      {change ? <Pill amount={change.amount} pct={change.pct} /> : <span className="pill">—</span>}
     </div>
   )
 }

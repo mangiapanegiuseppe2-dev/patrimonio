@@ -32,8 +32,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone', // si apre a schermo intero, senza la barra del browser
         orientation: 'portrait',
-        theme_color: '#0f7b6c',
-        background_color: '#f4f5f7',
+        theme_color: '#0B0B0C',
+        background_color: '#0B0B0C',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -45,7 +45,7 @@ export default defineConfig({
       // Service worker: salva una copia di tutti i file dell'app,
       // così si apre anche senza connessione
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       },
     }),
   ],

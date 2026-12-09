@@ -1,0 +1,114 @@
+/* Ownwise — tema generato dal design system (tokens.json) */
+/* Font inclusi nell'app (vedi main.tsx): niente richieste a Google Fonts, funzionano offline. */
+
+:root, [data-theme="notte"] {
+  color-scheme: dark;
+  --bg: #0B0B0C;
+  --surface: #141416;
+  --surface-raised: #1C1C1F;
+  --line: #2A2A2E;
+  --line-strong: #6B675F;
+  --ink: #F3EEE4;
+  --ink-muted: #A8A296;
+  --ink-subtle: #8C877D;
+  --gold: #C9A96E;
+  --gold-bright: #E6CD94;
+  --gold-soft: #2A2418;
+  --on-gold: #0B0B0C;
+  --gain: #7CCBA2;
+  --gain-soft: #15261E;
+  --loss: #E68E7E;
+  --loss-soft: #2B1815;
+  --warning: #E3B25C;
+  --focus-ring: var(--gold-bright);
+  --chart-liquidita: #E9E2D3;
+  --chart-etf: #7E9CC0;
+  --chart-oro: #C9A96E;
+  --chart-orologi: #B07A4E;
+  --chart-previdenza: #5FA585;
+  --chart-altro: #7A766E;
+  --shadow-card: 0 1px 0 #ffffff0a inset, 0 12px 32px #00000080;
+}
+[data-theme="avorio"] {
+  color-scheme: light;
+  --bg: #F6F2EA;
+  --surface: #FFFDF8;
+  --surface-raised: #EFE9DD;
+  --line: #E2D9C8;
+  --line-strong: #8F8371;
+  --ink: #16140F;
+  --ink-muted: #5C564C;
+  --ink-subtle: #6B645A;
+  --gold: #7D5F27;
+  --gold-bright: #5F461C;
+  --gold-soft: #F0E5CC;
+  --on-gold: #FFFDF8;
+  --gain: #1D7550;
+  --gain-soft: #E3F1E9;
+  --loss: #AE3A2A;
+  --loss-soft: #F7E3DF;
+  --warning: #875800;
+  --focus-ring: var(--gold-bright);
+  --chart-liquidita: #3A362F;
+  --chart-etf: #3F6A9A;
+  --chart-oro: #A8823F;
+  --chart-orologi: #8B5A32;
+  --chart-previdenza: #2E7D5B;
+  --chart-altro: #8E8678;
+  --shadow-card: 0 1px 2px #16140f14, 0 10px 28px #16140f0f;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #F6F2EA;
+    --surface: #FFFDF8;
+    --surface-raised: #EFE9DD;
+    --line: #E2D9C8;
+    --line-strong: #8F8371;
+    --ink: #16140F;
+    --ink-muted: #5C564C;
+    --ink-subtle: #6B645A;
+    --gold: #7D5F27;
+    --gold-bright: #5F461C;
+    --gold-soft: #F0E5CC;
+    --on-gold: #FFFDF8;
+    --gain: #1D7550;
+    --gain-soft: #E3F1E9;
+    --loss: #AE3A2A;
+    --loss-soft: #F7E3DF;
+    --warning: #875800;
+    --focus-ring: var(--gold-bright);
+    --chart-liquidita: #3A362F;
+    --chart-etf: #3F6A9A;
+    --chart-oro: #A8823F;
+    --chart-orologi: #8B5A32;
+    --chart-previdenza: #2E7D5B;
+    --chart-altro: #8E8678;
+    --shadow-card: 0 1px 2px #16140f14, 0 10px 28px #16140f0f;
+    color-scheme: light;
+  }
+}
+:root {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+}
+.text-hero { font-family: var(--font-display); font-size: 48px; line-height: 52px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: lining-nums; }
+.text-display { font-family: var(--font-display); font-size: 34px; line-height: 40px; font-weight: 500; font-variant-numeric: lining-nums; }
+.text-title { font-family: var(--font-display); font-size: 26px; line-height: 32px; font-weight: 500; font-variant-numeric: lining-nums; }
+.text-amount { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; font-variant-numeric: lining-nums; }
+.text-headline { font-family: var(--font-sans); font-size: 17px; line-height: 24px; font-weight: 600; }
+.text-body { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+.text-figure { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.text-label { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 1.2px; text-transform: uppercase; }
+.text-caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }

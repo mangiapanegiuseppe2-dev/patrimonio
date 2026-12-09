@@ -9,11 +9,12 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import MoneyInput from '../components/MoneyInput'
+import Pill from '../components/Pill'
 import { db } from '../db/db'
 import { amexOn, type AssetClass, type AssetLine, type MonthKey, type Snapshot } from '../db/types'
 import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
 import { netWorth, previousSnapshot, totalAssets, totalLiabilities } from '../lib/calc'
-import { formatEuro, formatEuroSigned, parseNumber, toInputString } from '../lib/format'
+import { formatEuro, parseNumber, toInputString } from '../lib/format'
 import { monthLabel, monthOf, monthToFill, snapshotDayLabel } from '../lib/months'
 
 // ---------------------------------------------------------------------------
@@ -239,7 +240,7 @@ function MonthForm({ month, existing, previous, showAmex, initial }: FormProps) 
           Inserisci i valori del <strong>{snapshotDayLabel(month)}</strong>: lo snapshot vale
           per <strong>{monthLabel(month)}</strong>, il mese appena chiuso.
         </p>
-        <p className="muted small" style={{ margin: 0 }}>
+        <p className="text-caption subtle" style={{ margin: 0 }}>
           {existing
             ? `${monthLabel(month)} è già salvato: stai modificando i suoi valori.`
             : previous
@@ -249,6 +250,7 @@ function MonthForm({ month, existing, previous, showAmex, initial }: FormProps) 
       </section>
 
       {/* --- Attivi --- */}
+      <div className="form-section text-label">Attivi</div>
       <section className="card">
         <h2>Conto bancario</h2>
         <MoneyInput label="Saldo" value={form.bank} onChange={(v) => set('bank', v)}
@@ -261,14 +263,14 @@ function MonthForm({ month, existing, previous, showAmex, initial }: FormProps) 
           <section className="card" key={a.classId}>
             <h2>
               {a.name}
-              {a.archived && <span className="muted small"> · archiviata</span>}
+              {a.archived && <span className="text-caption subtle"> · archiviata</span>}
             </h2>
             {!open.has(a.classId) ? (
               // Chiusa: il valore resta quello del mese prima, senza doverlo riscrivere
               <div className="collapsed-row">
                 <div>
-                  <strong className="num">{formatEuro(value)}</strong>
-                  <div className="muted small">{existing ? 'valore salvato' : 'come il mese prima'}</div>
+                  <div className="text-amount num">{formatEuro(value)}</div>
+                  <div className="text-caption subtle">{existing ? 'valore salvato' : 'come il mese prima'}</div>
                 </div>
                 <button onClick={() => setOpen((o) => new Set(o).add(a.classId))}>Modifica</button>
               </div>
@@ -282,7 +284,8 @@ function MonthForm({ month, existing, previous, showAmex, initial }: FormProps) 
                     onChange={(v) => setAsset(a.classId, 'price', v)} />
                 </div>
                 <div className="line-total">
-                  Valore <span className="num">{formatEuro(value)}</span>
+                  <span className="text-body">Valore</span>
+                  <span className="text-amount num">{formatEuro(value)}</span>
                 </div>
               </>
             ) : (
@@ -293,10 +296,11 @@ function MonthForm({ month, existing, previous, showAmex, initial }: FormProps) 
         )
       })}
       {form.assets.length === 0 && (
-        <p className="muted small">Puoi aggiungere ETF, oro, orologi… come asset class in Impostazioni.</p>
+        <p className="text-caption subtle">Puoi aggiungere ETF, oro, orologi… come asset class in Impostazioni.</p>
       )}
 
       {/* --- Debiti (rimovibile dalle Impostazioni) --- */}
+      {showAmex && <div className="form-section text-label">Debiti</div>}
       {showAmex && (
         <section className="card">
           <h2>Carta Amex</h2>
@@ -306,8 +310,9 @@ function MonthForm({ month, existing, previous, showAmex, initial }: FormProps) 
       )}
 
       {/* --- Flussi del mese --- */}
+      <div className="form-section text-label">Flussi del mese</div>
       <section className="card">
-        <h2>Flussi del mese</h2>
+        <h2>Entrate e investimenti</h2>
         <MoneyInput label="Stipendio ricevuto" value={form.salary} onChange={(v) => set('salary', v)} />
         <MoneyInput label="Investito in ETF" value={form.invested} onChange={(v) => set('invested', v)} />
       </section>
@@ -322,21 +327,18 @@ function MonthForm({ month, existing, previous, showAmex, initial }: FormProps) 
       {/* --- Riepilogo + Salva (resta visibile in basso mentre scorri) --- */}
       <div className="save-bar">
         <div className="save-summary">
-          <div className="muted small">
-            <span className="nowrap">Attivi {formatEuro(totalAssets(draft), 0)}</span>
+          <div className="text-label subtle">Patrimonio netto</div>
+          <div className="save-total">
+            <span className="text-amount num">{formatEuro(netWorth(draft))}</span>
+            {change !== null && <Pill amount={change} />}
+          </div>
+          <div className="text-caption subtle num">
+            <span className="nowrap">Attivi {formatEuro(totalAssets(draft))}</span>
             {showAmex && (
               <>
                 {' · '}
-                <span className="nowrap">Debiti {formatEuro(totalLiabilities(draft), 0)}</span>
+                <span className="nowrap">Debiti {formatEuro(-totalLiabilities(draft))}</span>
               </>
-            )}
-          </div>
-          <div className="num">
-            <strong>{formatEuro(netWorth(draft))}</strong>
-            {change !== null && (
-              <span className={'small ' + (change >= 0 ? 'positive' : 'negative')}>
-                {' '}{formatEuroSigned(change, 0)}
-              </span>
             )}
           </div>
         </div>

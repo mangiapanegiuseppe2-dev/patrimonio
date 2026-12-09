@@ -20,12 +20,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
 
       // file statici da includere oltre a quelli generati dalla build
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
 
       // "Manifest": descrive l'app al telefono (nome, icona, colori, schermo intero)
       manifest: {
-        name: 'Patrimonio',
-        short_name: 'Patrimonio',
+        name: 'Ownwise',
+        short_name: 'Ownwise',
         description: 'Il mio patrimonio netto, mese per mese',
         lang: 'it',
         start_url: './',
@@ -35,10 +35,10 @@ export default defineConfig({
         theme_color: '#0B0B0C',
         background_color: '#0B0B0C',
         icons: [
-          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           // "maskable": Android può ritagliarla a cerchio/goccia (il disegno sta nella zona sicura)
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
 

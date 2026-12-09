@@ -35,13 +35,13 @@ export async function createBackup(): Promise<Backup> {
 export async function exportBackup(): Promise<void> {
   const backup = await createBackup()
   const date = new Date().toISOString().slice(0, 10) // "2026-12-08"
-  const name = `patrimonio-backup${isDemoMode() ? '-demo' : ''}-${date}.json`
+  const name = `ownwise-backup${isDemoMode() ? '-demo' : ''}-${date}.json`
   const file = new File([JSON.stringify(backup, null, 2)], name, { type: 'application/json' })
 
   const isPhone = window.matchMedia('(pointer: coarse)').matches
   if (isPhone && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Backup Patrimonio' })
+      await navigator.share({ files: [file], title: 'Backup Ownwise' })
     } catch (err) {
       // l'utente ha chiuso il menu Condividi: non è un errore, ma non segniamo il backup come fatto
       if ((err as Error).name === 'AbortError') return

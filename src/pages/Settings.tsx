@@ -131,7 +131,7 @@ function LockSection() {
           <p className="text-caption subtle">
             {enabled
               ? 'Attivo: all\'apertura (e dopo 1 minuto fuori dall\'app) serve Face ID o il codice del telefono.'
-              : 'Chiede Face ID ogni volta che apri l\'app. iOS salverà una passkey "Patrimonio" nel Portachiavi.'}
+              : 'Chiede Face ID ogni volta che apri l\'app. iOS salverà una passkey "Ownwise" nel Portachiavi.'}
           </p>
           <button onClick={toggle} disabled={supported === null}>
             {enabled ? 'Disattiva blocco' : 'Attiva blocco con Face ID'}

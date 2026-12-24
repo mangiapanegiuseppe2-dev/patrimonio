@@ -73,7 +73,23 @@ export interface Settings {
   lastBackupAt?: number
   /** Campo "Carta Amex" attivo? (assente = sì). Se lo rimuovi, sparisce da form e grafici. */
   amexEnabled?: boolean
+  /** Pagina Liquidità: stipendio netto stimato (assente = 1.800 €). */
+  salaryEstimate?: number
+  /** Pagina Liquidità: giorno del mese in cui arriva lo stipendio (assente = 27). */
+  salaryDay?: number
+  /** Pagina Liquidità: ultimi saldi inseriti (conto + estratti Amex da pagare). */
+  cash?: CashPlan
 }
+
+/** Saldi inseriti nella pagina Liquidità. */
+export interface CashPlan {
+  date: string // giorno in cui li hai inseriti, "AAAA-MM-GG"
+  bank: number // saldo del conto quel giorno
+  amex: Record<MonthKey, number> // importo per estratto conto (chiave = mese di inizio, es. "2026-11")
+}
+
+export const DEFAULT_SALARY = 1800
+export const DEFAULT_SALARY_DAY = 27
 
 export const DEFAULT_SETTINGS: Settings = { id: 'main', initialInvested: 0 }
 

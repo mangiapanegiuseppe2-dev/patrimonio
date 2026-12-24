@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard'
 import UpdateMonth from './pages/UpdateMonth'
 import History from './pages/History'
 import Trends from './pages/Trends'
+import Liquidity from './pages/Liquidity'
 import Settings from './pages/Settings'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/andamento" element={<Trends />} />
+        <Route path="/liquidita" element={<Liquidity />} />
         {/* /aggiorna = mese da compilare; /aggiorna/2026-10 = modifica di un mese preciso */}
         <Route path="/aggiorna" element={<UpdateMonth />} />
         <Route path="/aggiorna/:month" element={<UpdateMonth />} />

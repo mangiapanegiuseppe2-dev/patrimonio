@@ -274,6 +274,13 @@ a.button {
 .input-wrap:focus-within {
   border-color: var(--gold);
 }
+/* i campi hanno già il bordo dorato quando sono attivi: niente secondo contorno */
+.input-wrap input:focus-visible,
+.field > input:focus-visible,
+.field > textarea:focus-visible,
+.item-row input:focus-visible {
+  outline: none;
+}
 .input-wrap.invalid {
   border-color: var(--loss);
 }
@@ -620,6 +627,33 @@ input[type='month']::-webkit-date-and-time-value {
 .chart-tooltip-row span {
   flex: 1;
   color: var(--ink-muted);
+}
+
+/* --- Liquidità --- */
+.liquidity-next {
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.sim-result {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+/* riquadro nella pagina Patrimonio: tutto toccabile */
+.liquidity-card {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+.liquidity-card .text-label {
+  color: var(--ink-subtle);
+  margin-bottom: var(--space-1);
+}
+.liquidity-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
 }
 
 /* --- Storico --- */

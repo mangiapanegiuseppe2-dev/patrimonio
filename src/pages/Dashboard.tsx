@@ -6,7 +6,9 @@ import AllocationChart from '../components/charts/AllocationChart'
 import Pill from '../components/Pill'
 import Brand from '../components/Brand'
 import UpdateBanner from '../components/UpdateBanner'
+import { amexOn, DEFAULT_SALARY, DEFAULT_SALARY_DAY, type Settings } from '../db/types'
 import { useAssetClasses, useSettings, useSnapshots } from '../hooks/useData'
+import { cashOutlook, dayLabel, todayKey } from '../lib/amex'
 import {
   buildSeries, changeFromPrevious, changeYearToDate, etfPerformance, investmentIds, latestSnapshot,
   netWorth, totalAssets, totalLiabilities, type Change,
@@ -109,6 +111,9 @@ export default function Dashboard() {
         </section>
       </div>
 
+      {/* liquidità dopo l'addebito Amex (solo se il campo Amex è attivo) */}
+      {amexOn(settings) && <LiquidityCard settings={settings} />}
+
       <AllocationChart snapshot={latest} classes={classes} />
 
       <Link to="/andamento" className="button" style={{ width: '100%' }}>Vedi l'andamento nel tempo ›</Link>
@@ -123,5 +128,32 @@ function Delta({ label, change }: { label: string; change: Change | null }) {
       <div className="text-caption">{label}</div>
       {change ? <Pill amount={change.amount} pct={change.pct} /> : <span className="pill">—</span>}
     </div>
+  )
+}
+
+/** Riquadro "Liquidità": saldo previsto dopo il prossimo addebito Amex → pagina Liquidità. */
+function LiquidityCard({ settings }: { settings: Settings }) {
+  const cash = settings.cash
+  if (!cash) {
+    return (
+      <Link to="/liquidita" className="card liquidity-card">
+        <div className="text-label">Liquidità</div>
+        <div className="text-body">Quanto ti resta dopo l'addebito Amex? Inserisci i saldi ›</div>
+      </Link>
+    )
+  }
+  const today = todayKey()
+  const next = cashOutlook({
+    bank: cash.bank, amex: cash.amex,
+    salary: settings.salaryEstimate ?? DEFAULT_SALARY, salaryDay: settings.salaryDay ?? DEFAULT_SALARY_DAY,
+  }, today).after[0]
+  return (
+    <Link to="/liquidita" className="card liquidity-card">
+      <div className="text-label">Liquidità dopo l'Amex del {dayLabel(next.statement.charge)}</div>
+      <div className="liquidity-card-row">
+        <span className={'text-amount num' + (next.balance < 0 ? ' negative' : '')}>{formatEuro(next.balance)}</span>
+        <span className="text-caption subtle">{cash.date < today ? `saldi del ${dayLabel(cash.date)}` : 'Simula una spesa'} ›</span>
+      </div>
+    </Link>
   )
 }

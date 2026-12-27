@@ -121,12 +121,14 @@ export interface ProjectionInput {
   salaryDay: number // giorno del mese in cui arriva (prima dell'addebito Amex)
   amex: Record<MonthKey, number> // importo di ogni estratto conto (mancante = 0)
   until: DateKey // ultimo giorno da calcolare
+  salaryReceived?: boolean // stipendio del mese di partenza già compreso nel saldo
 }
 
 /**
- * Saldo del conto da oggi a "until": parte dal saldo di oggi, aggiunge gli stipendi
+ * Saldo del conto da "date" a "until": parte dal saldo di quel giorno, aggiunge gli stipendi
  * e toglie gli addebiti Amex, in ordine di data.
- * - stipendio: se oggi è già il giorno dello stipendio (o dopo), quello del mese è già nel saldo;
+ * - stipendio: quello del mese di "date" si conta sempre, qualunque giorno sia (arriva comunque
+ *   prima dell'Amex), a meno che salaryReceived dica che è già nel saldo;
  * - stesso giorno: prima lo stipendio, poi l'addebito.
  */
 export function projectCash(p: ProjectionInput): CashEvent[] {
@@ -136,8 +138,10 @@ export function projectCash(p: ProjectionInput): CashEvent[] {
 
   for (let m = startMonth; m <= lastMonth; m = addMonths(m, 1)) {
     const payday = dayOfMonth(m, p.salaryDay)
-    if (p.salary !== 0 && payday > p.date && payday <= p.until) {
-      moves.push({ date: payday, kind: 'salary', amount: p.salary })
+    const late = !p.salaryReceived && m === startMonth && payday <= p.date
+    const arrives = late ? p.date : payday
+    if (p.salary !== 0 && (late || payday > p.date) && arrives <= p.until) {
+      moves.push({ date: arrives, kind: 'salary', amount: p.salary })
     }
     // l'estratto addebitato a fine di questo mese è quello iniziato il mese prima
     const s = statement(addMonths(m, -1))
@@ -157,6 +161,11 @@ export function projectCash(p: ProjectionInput): CashEvent[] {
   return events
 }
 
+/** Il giorno dello stipendio di quel mese è già passato (o è proprio quel giorno)? */
+export function paydayReached(date: DateKey, salaryDay: number): boolean {
+  return dayOfMonth(date.slice(0, 7), salaryDay) <= date
+}
+
 /** Saldo subito dopo l'addebito di un estratto conto (null se non è nella proiezione). */
 export function balanceAfterCharge(events: CashEvent[], s: Statement): number | null {
   const e = events.find((x) => x.kind === 'amex' && x.statement?.start === s.start)
@@ -174,12 +183,16 @@ export interface CashOutlook {
   after: { statement: Statement; balance: number }[]
 }
 
+/**
+ * input.date è il giorno del SALDO, non oggi: così stipendi e addebiti arrivati
+ * tra il saldo e oggi vengono contati.
+ */
 export function cashOutlook(
-  input: { bank: number; amex: Record<MonthKey, number>; salary: number; salaryDay: number },
+  input: Omit<ProjectionInput, 'until'>,
   today: DateKey,
 ): CashOutlook {
   const pending = pendingStatements(today)
-  const events = projectCash({ ...input, date: today, until: pending[pending.length - 1].charge })
+  const events = projectCash({ ...input, until: pending[pending.length - 1].charge })
   const after = pending.map((s) => ({ statement: s, balance: balanceAfterCharge(events, s) ?? input.bank }))
   return { pending, events, after }
 }

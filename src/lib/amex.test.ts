@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balanceAfterCharge, pendingStatements, projectCash, statement, statementLabel, statementOf } from './amex'
+import { balanceAfterCharge, cashOutlook, pendingStatements, projectCash, statement, statementLabel, statementOf } from './amex'
 
 describe('estratti conto Amex', () => {
   it('spese dal 3 al 2 del mese dopo nello stesso estratto', () => {
@@ -41,10 +41,24 @@ describe('proiezione della liquidità', () => {
     expect(balanceAfterCharge(ev, statement('2026-12'))).toBe(6500)
   })
 
-  it('il giorno dello stipendio (o dopo) lo stipendio è già nel saldo', () => {
-    const ev = projectCash({ ...base, date: '2026-12-27', bank: 5000, until: '2026-12-31' })
+  it('stipendio già nel saldo: non viene contato di nuovo', () => {
+    const ev = projectCash({ ...base, date: '2026-12-27', bank: 5000, salaryReceived: true, until: '2026-12-31' })
     expect(ev.map((e) => e.kind)).toEqual(['start', 'amex'])
     expect(ev.at(-1)!.balance).toBe(3800)
+  })
+
+  it('saldo inserito prima dello stipendio: lo stipendio conta anche dopo il giorno di arrivo', () => {
+    for (const today of ['2026-12-24', '2026-12-27', '2026-12-29']) {
+      const { after } = cashOutlook({ ...base, date: '2026-12-24', bank: 5000 }, today)
+      expect(after.map((a) => a.balance)).toEqual([5600, 6500])
+    }
+  })
+
+  it('lo stipendio si conta in automatico qualunque giorno sia', () => {
+    for (const day of ['2026-12-10', '2026-12-27', '2026-12-29', '2026-12-31']) {
+      const { after } = cashOutlook({ ...base, date: day, bank: 5000 }, day)
+      expect(after.map((a) => a.balance)).toEqual([5600, 6500])
+    }
   })
 
   it('estratti senza importo contano 0; stipendio il 31 in un mese corto → ultimo giorno', () => {

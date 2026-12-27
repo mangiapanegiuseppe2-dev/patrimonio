@@ -83,9 +83,11 @@ export interface Settings {
 
 /** Saldi inseriti nella pagina Liquidità. */
 export interface CashPlan {
-  date: string // giorno in cui li hai inseriti, "AAAA-MM-GG"
+  date: string // giorno in cui hai inserito il saldo del conto, "AAAA-MM-GG"
   bank: number // saldo del conto quel giorno
   amex: Record<MonthKey, number> // importo per estratto conto (chiave = mese di inizio, es. "2026-11")
+  /** true = lo stipendio di quel mese è già compreso nel saldo (assente = no, va aggiunto). */
+  salaryReceived?: boolean
 }
 
 export const DEFAULT_SALARY = 1800

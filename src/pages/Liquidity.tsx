@@ -15,7 +15,7 @@ import { saveSettings } from '../db/db'
 import { DEFAULT_SALARY, DEFAULT_SALARY_DAY, type MonthKey, type Settings } from '../db/types'
 import { useSettings } from '../hooks/useData'
 import {
-  cashOutlook, dayLabel, projectCash, statement, statementLabel, statementOf, todayKey,
+  cashOutlook, dayLabel, paydayReached, projectCash, statement, statementLabel, statementOf, todayKey,
   type CashEvent, type Statement,
 } from '../lib/amex'
 import { formatEuro, formatEuroCompact, parseNumber, toInputString } from '../lib/format'
@@ -49,25 +49,34 @@ function LiquidityPage({ settings }: { settings: Settings }) {
   const salary = toNum(salaryText) ?? 0
   const salaryDay = clampDay(parseNumber(dayText))
 
-  const outlook = cashOutlook({ bank, amex, salary, salaryDay }, today)
+  // si parte dal giorno del saldo: gli stipendi arrivati da allora a oggi vanno contati
+  const bankDate = saved?.date ?? today
+  const salaryReceived = saved?.salaryReceived ?? false
+  const outlook = cashOutlook({ date: bankDate, bank, amex, salary, salaryDay, salaryReceived }, today)
   const next = outlook.after[0]
+  /** Totale dei movimenti di un tipo fino al prossimo addebito. */
+  const totalToNext = (kind: CashEvent['kind']) => outlook.events
+    .filter((e) => e.kind === kind && e.date <= next.statement.charge)
+    .reduce((sum, e) => sum + e.amount, 0)
+  const salaryToNext = totalToNext('salary')
 
-  /** Salva saldo e estratti (con la data di oggi) se i valori sono validi. */
+  /** Salva saldo e estratti se i valori sono validi. La data cambia solo se cambia il saldo del conto. */
   function saveCash(newBank: string, newAmex: Record<MonthKey, string>) {
     const b = toNum(newBank)
     const entries = Object.entries(newAmex).map(([k, t]) => [k, toNum(t)] as const)
     if (b === null || entries.some(([, v]) => v === null)) return // aspetta un numero valido
-    // teniamo solo gli estratti non ancora addebitati (quelli vecchi non servono più)
-    const oldest = addMonths(statementOf(today), -1)
+    const date = saved && newBank === bankText ? saved.date : today
+    // teniamo solo gli estratti non ancora addebitati il giorno del saldo
+    const oldest = addMonths(statementOf(date), -1)
     saveSettings({
-      cash: { date: today, bank: b, amex: Object.fromEntries(entries.filter(([k]) => k >= oldest)) as Record<MonthKey, number> },
+      cash: { date, bank: b, salaryReceived: saved?.date.slice(0, 7) === date.slice(0, 7) && salaryReceived, amex: Object.fromEntries(entries.filter(([k]) => k >= oldest)) as Record<MonthKey, number> },
     })
   }
 
   // saldi inseriti un altro giorno: nel frattempo ci sono stati stipendi o addebiti?
   const stale = saved && saved.date < today
   const missedEvents = stale
-    ? projectCash({ date: saved.date, bank: 0, salary, salaryDay, amex: saved.amex, until: today })
+    ? projectCash({ date: saved.date, bank: 0, salary, salaryDay, salaryReceived, amex: saved.amex, until: today })
       .filter((e) => e.kind !== 'start' && e.date <= today)
     : []
 
@@ -80,10 +89,9 @@ function LiquidityPage({ settings }: { settings: Settings }) {
         <div className="text-label">Dopo l'Amex del {dayLabel(next.statement.charge, true)}</div>
         <div className={'text-hero num' + (next.balance < 0 ? ' negative' : '')}>{formatEuro(next.balance)}</div>
         <div className="text-caption hero-date">
-          Saldo oggi {formatEuro(bank)}
-          {outlook.events.some((e) => e.kind === 'salary' && e.date <= next.statement.charge) &&
-            ` · stipendio +${formatEuro(salary)}`}
-          {` · Amex ${formatEuro(-(amex[next.statement.start] ?? 0))}`}
+          Saldo {bankDate === today ? 'oggi' : `del ${dayLabel(bankDate)}`} {formatEuro(bank)}
+          {salaryToNext !== 0 && ` · stipendio +${formatEuro(salaryToNext)}`}
+          {` · Amex ${formatEuro(totalToNext('amex'))}`}
         </div>
         <Pill amount={next.balance - bank} />
         {outlook.after.slice(1).map((a) => (
@@ -97,21 +105,32 @@ function LiquidityPage({ settings }: { settings: Settings }) {
         ))}
       </section>
 
-      <CashChart events={outlook.events} />
+      <CashChart events={outlook.events} today={today} />
 
       {/* --- Saldi di oggi --- */}
       <div className="form-section text-label">Saldi di oggi</div>
       <section className="card">
         {stale && (
           <p className="info small">
-            Saldi inseriti il <strong>{dayLabel(saved.date, true)}</strong>.
+            Saldo del conto inserito il <strong>{dayLabel(saved.date, true)}</strong>.
             {missedEvents.length > 0
-              ? ` Da allora ${describeMissed(missedEvents)}: aggiornali per una stima corretta.`
+              ? ` Da allora ${describeMissed(missedEvents)}, già contati nella stima: aggiorna il saldo per averla precisa.`
               : ' Se nel frattempo hai speso con l\'Amex, aggiorna il saldo in corso.'}
           </p>
         )}
         <MoneyInput label="Saldo del conto" value={bankText}
           onChange={(v) => { setBankText(v); saveCash(v, amexText) }} />
+        {saved && salary !== 0 && paydayReached(bankDate, salaryDay) && (
+          <div className="field">
+            <label>Stipendio di questo mese</label>
+            <div className="segmented">
+              <button className={salaryReceived ? '' : 'selected'}
+                onClick={() => saveSettings({ cash: { ...saved, salaryReceived: false } })}>Da aggiungere</button>
+              <button className={salaryReceived ? 'selected' : ''}
+                onClick={() => saveSettings({ cash: { ...saved, salaryReceived: true } })}>Già nel saldo</button>
+            </div>
+          </div>
+        )}
         {outlook.pending.map((s, i) => {
           const closed = i === 0 && outlook.pending.length > 1
           return (
@@ -128,7 +147,8 @@ function LiquidityPage({ settings }: { settings: Settings }) {
         })}
       </section>
 
-      <Simulator bank={bank} amex={amex} salary={salary} salaryDay={salaryDay} today={today} />
+      <Simulator bank={bank} amex={amex} salary={salary} salaryDay={salaryDay}
+        salaryReceived={salaryReceived} bankDate={bankDate} today={today} />
 
       {/* --- Parametri --- */}
       <div className="form-section text-label">Stipendio</div>
@@ -172,17 +192,17 @@ function describeMissed(events: CashEvent[]): string {
 // Grafico: saldo del conto da oggi all'ultimo addebito noto (a gradini)
 // ---------------------------------------------------------------------------
 
-function CashChart({ events }: { events: CashEvent[] }) {
+function CashChart({ events, today }: { events: CashEvent[]; today: string }) {
   const c = useChartColors()
   const data = events.map((e) => ({
     ...e,
-    label: e.kind === 'start' ? 'Oggi' : dayLabel(e.date),
+    label: e.kind === 'start' && e.date === today ? 'Oggi' : dayLabel(e.date),
   }))
   const values = data.map((d) => d.balance)
   const negative = Math.min(...values) < 0
 
   return (
-    <ChartCard title="Saldo del conto" subtitle="Da oggi all'ultimo addebito Amex, con lo stipendio stimato">
+    <ChartCard title="Saldo del conto" subtitle="Fino all'ultimo addebito Amex, con lo stipendio stimato">
       <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
         <LineChart data={data} margin={{ top: 12, right: 22, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={c.grid} vertical={false} />
@@ -207,12 +227,12 @@ function CashChart({ events }: { events: CashEvent[] }) {
 function CashTooltip({ active, payload }: { active?: boolean; payload?: { payload?: CashEvent }[] }) {
   const e = payload?.[0]?.payload
   if (!active || !e) return null
-  const what = e.kind === 'start' ? 'Saldo di oggi'
+  const what = e.kind === 'start' ? 'Saldo inserito'
     : e.kind === 'salary' ? `Stipendio +${formatEuro(e.amount)}`
     : `Amex ${statementLabel(e.statement!)} ${formatEuro(e.amount)}`
   return (
     <div className="chart-tooltip">
-      <div className="chart-tooltip-label">{e.kind === 'start' ? 'Oggi' : dayLabel(e.date, true)}</div>
+      <div className="chart-tooltip-label">{dayLabel(e.date, true)}</div>
       <div className="chart-tooltip-row"><span>{what}</span></div>
       <strong className="text-figure">Saldo {formatEuro(e.balance)}</strong>
     </div>
@@ -228,10 +248,12 @@ interface SimProps {
   amex: Record<MonthKey, number>
   salary: number
   salaryDay: number
+  salaryReceived: boolean
+  bankDate: string // giorno del saldo del conto
   today: string
 }
 
-function Simulator({ bank, amex, salary, salaryDay, today }: SimProps) {
+function Simulator({ bank, amex, salary, salaryDay, salaryReceived, bankDate, today }: SimProps) {
   // estratti in cui può finire una spesa nuova: quello in corso e i due successivi
   const open = statementOf(today)
   const options: Statement[] = [0, 1, 2].map((i) => statement(addMonths(open, i)))
@@ -246,7 +268,7 @@ function Simulator({ bank, amex, salary, salaryDay, today }: SimProps) {
   /** Saldo dopo l'addebito dell'estratto scelto, con quell'importo sull'estratto. */
   function after(amountOnStatement: number): number {
     const events = projectCash({
-      date: today, bank, salary, salaryDay, until: s.charge,
+      date: bankDate, bank, salary, salaryDay, salaryReceived, until: s.charge,
       amex: { ...amex, [s.start]: amountOnStatement },
     })
     return events[events.length - 1].balance

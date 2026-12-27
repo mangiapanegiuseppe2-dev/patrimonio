@@ -144,7 +144,7 @@ function LiquidityCard({ settings }: { settings: Settings }) {
   }
   const today = todayKey()
   const next = cashOutlook({
-    bank: cash.bank, amex: cash.amex,
+    date: cash.date, bank: cash.bank, amex: cash.amex, salaryReceived: cash.salaryReceived,
     salary: settings.salaryEstimate ?? DEFAULT_SALARY, salaryDay: settings.salaryDay ?? DEFAULT_SALARY_DAY,
   }, today).after[0]
   return (
